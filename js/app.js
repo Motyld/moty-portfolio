@@ -95,7 +95,9 @@ const state = {
   panelCollapsed: false,
   promptExpanded: false,
   detailsOpen: true,
-  inspectorWidth: 368
+  inspectorWidth: 368,
+  navLockId: null,
+  navLockTimer: null
 };
 
 // ============================================================================
@@ -863,6 +865,7 @@ class SmoothWheelController {
     this.current = 0;
     this.running = false;
     this.rafId = null;
+    this.onFinish = null;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     window.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
@@ -894,13 +897,16 @@ class SmoothWheelController {
     }
   }
 
-  scrollTo(y) {
+  scrollTo(y, onFinish = null) {
     const el = this.getScrollEl();
     const maxY = this.getMaxScroll(el);
     const clamped = Math.max(0, Math.min(maxY, y));
+    this.onFinish = typeof onFinish === 'function' ? onFinish : null;
     if (this.reducedMotion) {
+      const done = this.onFinish;
       this.stop();
       this.setScrollTop(el, clamped);
+      if (done) done();
       return;
     }
     if (!this.running) {
@@ -946,8 +952,11 @@ class SmoothWheelController {
       if (Math.abs(diff) < 0.45) {
         this.current = this.target;
         this.setScrollTop(el, this.current);
+        const done = this.onFinish;
+        this.onFinish = null;
         this.running = false;
         this.rafId = null;
+        if (done) done();
         return;
       }
       this.current += diff * 0.13;
@@ -959,6 +968,7 @@ class SmoothWheelController {
 
   stop() {
     this.running = false;
+    this.onFinish = null;
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -1642,19 +1652,54 @@ function initPanelResize() {
 // ============================================================================
 // Section Navigation & Active Scrollspy
 // ============================================================================
+function setActiveNavLink(activeId) {
+  navLinks.forEach((link) => {
+    link.classList.toggle('is-active', Boolean(activeId) && link.dataset.scrollTo === activeId);
+  });
+}
+
+function clearNavLock() {
+  state.navLockId = null;
+  if (state.navLockTimer) {
+    clearTimeout(state.navLockTimer);
+    state.navLockTimer = null;
+  }
+}
+
 function scrollToSection(sectionId) {
   const target = document.getElementById(sectionId);
   if (!target) return;
   const headerOffset = 78;
   const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
-  smoothScroll.scrollTo(top);
+
+  clearNavLock();
+  state.navLockId = sectionId;
+  setActiveNavLink(sectionId);
+  state.navLockTimer = setTimeout(() => {
+    clearNavLock();
+    updateActiveNav();
+  }, 1400);
+
+  smoothScroll.scrollTo(top, () => {
+    clearNavLock();
+    updateActiveNav();
+  });
 }
 
 function updateActiveNav() {
   if (state.activeCaseId) {
-    navLinks.forEach((link) => {
-      link.classList.toggle('is-active', link.dataset.scrollTo === 'works');
-    });
+    setActiveNavLink('works');
+    return;
+  }
+
+  if (state.navLockId) {
+    setActiveNavLink(state.navLockId);
+    return;
+  }
+
+  const docHeight = document.documentElement.scrollHeight;
+  if (docHeight > window.innerHeight + 20 && window.scrollY + window.innerHeight >= docHeight - 48) {
+    setActiveNavLink('contact');
     return;
   }
 
@@ -1664,14 +1709,14 @@ function updateActiveNav() {
 
   for (const id of sections) {
     const el = document.getElementById(id);
-    if (el && scrollPos >= el.offsetTop) {
+    if (!el) continue;
+    const sectionTop = el.getBoundingClientRect().top + window.scrollY;
+    if (scrollPos >= sectionTop) {
       activeId = id;
     }
   }
 
-  navLinks.forEach((link) => {
-    link.classList.toggle('is-active', link.dataset.scrollTo === activeId);
-  });
+  setActiveNavLink(activeId);
 }
 
 // ============================================================================
@@ -1699,11 +1744,13 @@ function bindEvents() {
   });
 
   brandHome.addEventListener('click', () => {
+    clearNavLock();
+    setActiveNavLink(null);
     if (state.activeCaseId) {
       closeCase({ syncHistory: true });
-      requestAnimationFrame(() => smoothScroll.scrollTo(0));
+      requestAnimationFrame(() => smoothScroll.scrollTo(0, updateActiveNav));
     } else {
-      smoothScroll.scrollTo(0);
+      smoothScroll.scrollTo(0, updateActiveNav);
     }
   });
 
@@ -1789,6 +1836,13 @@ function bindEvents() {
   window.addEventListener('popstate', handleLocationRoute);
   window.addEventListener('hashchange', handleLocationRoute);
   window.addEventListener('scroll', updateActiveNav, { passive: true });
+  window.addEventListener('wheel', clearNavLock, { passive: true });
+  window.addEventListener('touchstart', clearNavLock, { passive: true });
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
+      clearNavLock();
+    }
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
