@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226b">
+  <link rel="stylesheet" href="styles.css?v=20261226c">
 </head>
 <body>
   <!-- Subtle Hover-Only Optical Chromatic Shift Filter (images stay 100% sharp at rest) -->
@@ -58,10 +58,7 @@
   <header class="site-header" id="site-header">
     <div class="header-inner">
       <button type="button" class="brand-mark" id="brand-home" aria-label="MOTY home">MOTY</button>
-      <div class="site-role-line">
-        <h1 class="site-role">AI Film &amp; Visual Director</h1>
-        <span class="site-reach">9M+ views</span>
-      </div>
+      <h1 class="site-role">AI Film &amp; Visual Director</h1>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#works" class="nav-item" data-scroll-to="works">Works</a>
         <a href="#what-i-do" class="nav-item" data-scroll-to="what-i-do">What I do</a>
@@ -95,7 +92,6 @@
         <div class="container">
           <div class="hero-mobile-bar" aria-hidden="true">
             <span class="hero-mobile-role">AI Film &amp; Visual Director</span>
-            <span class="hero-mobile-reach">9M+ views</span>
           </div>
 
           <!-- Live Widescreen Showreel Frame (supports <video> dynamically when provided) -->
@@ -345,156 +341,58 @@
     </article>
   </div>
 
-  <!-- HIGGSFIELD + CHATGPT FLOATING SHOT INSPECTOR (Ambient Blur + Resizable Panel) -->
+  <!-- PURE BLACK CINEMA SHOT VIEWER (Sharp 0px Frame + Editorial Caption Below) -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Shot inspector" aria-hidden="true">
-    <!-- Ambient Blurred Image Backdrop (Pure CSS filter blur) -->
-    <div class="lightbox-ambient" aria-hidden="true">
-      <img class="ambient-bg-img is-current" id="ambient-bg-a" src="" alt="">
-      <div class="ambient-scrim"></div>
-    </div>
+    <button type="button" class="lightbox-close-btn" id="lightbox-close" aria-label="Close" title="Close (Esc)">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M5 5l14 14" />
+        <path d="M19 5L5 19" />
+      </svg>
+    </button>
 
-    <div class="lightbox-shell" id="lightbox-shell">
-      <!-- Left Main Stage -->
-      <div class="lightbox-stage" id="lightbox-stage">
-        <!-- Top-Right Action Pair when Panel is Collapsed (and single Close on mobile) -->
-        <div class="stage-top-actions" id="stage-top-actions">
-          <button type="button" class="stage-action-btn" id="stage-expand-panel" aria-label="Open info panel" title="Open panel (I)">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 12H5" />
-              <path d="M11 6l-6 6 6 6" />
-            </svg>
-          </button>
-          <button type="button" class="stage-action-btn" id="stage-close-btn" aria-label="Close" title="Close (Esc)">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12" />
-              <path d="M18 6L6 18" />
-            </svg>
-          </button>
-        </div>
-
+    <div class="lightbox-stage" id="lightbox-stage">
+      <div class="lightbox-cinema" id="lightbox-cinema">
         <div class="lightbox-media-frame" id="lightbox-media-frame">
           <img class="lightbox-img" id="lightbox-img" src="" alt="Project frame">
         </div>
-      </div>
 
-      <!-- Floating Rounded Resizable Right Panel -->
-      <div class="inspector-dock" id="inspector-dock">
-        <aside class="shot-inspector" id="shot-inspector" aria-label="Shot prompt and details">
-          <div class="inspector-resize-handle" id="inspector-resize-handle" role="separator" aria-orientation="vertical" aria-label="Resize panel" title="Drag to resize"></div>
-
-          <header class="inspector-header">
-            <h2 class="inspector-title" id="inspector-title">Snow Globe Awakening</h2>
-            <div class="inspector-header-actions">
-              <button type="button" class="panel-icon-btn" id="panel-sidebar-toggle" aria-label="Collapse info panel" title="Collapse panel (I)">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M5 12h14" />
-                  <path d="M13 6l6 6-6 6" />
-                </svg>
-              </button>
-              <button type="button" class="panel-icon-btn" id="lightbox-close" aria-label="Close" title="Close (Esc)">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12" />
-                  <path d="M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-          </header>
-
-          <div class="inspector-scroll">
-            <!-- 01 PROMPT (MOTY Editorial DNA, Single Soft Surface) -->
-            <section class="inspector-rubric" aria-label="Prompt">
-              <div class="inspector-section-head">
-                <span class="inspector-rubric-label">
-                  <span class="rubric-num">01</span>
-                  <span class="rubric-name">Prompt</span>
-                </span>
-                <button type="button" class="inspector-copy-btn" id="inspector-copy-btn">
-                  <span id="inspector-copy-label">Copy</span>
-                </button>
-              </div>
-
-              <div class="prompt-well">
-                <div class="prompt-clip-wrap" id="prompt-clip-wrap">
-                  <p class="inspector-prompt-text" id="inspector-prompt-text"></p>
-                </div>
-                <button type="button" class="prompt-expand-btn" id="prompt-expand-btn" aria-expanded="false" hidden>
-                  <span id="prompt-expand-label">See all</span>
-                  <svg class="prompt-expand-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 9l6 6 6-6" />
-                  </svg>
-                </button>
-              </div>
-            </section>
-
-            <!-- 02 SPECS (Directly on clean panel surface, exactly 4 rows) -->
-            <section class="inspector-rubric" aria-label="Specs">
-              <button type="button" class="details-toggle-btn" id="details-toggle-btn" aria-expanded="true" aria-controls="details-card">
-                <span class="inspector-rubric-label">
-                  <span class="rubric-num">02</span>
-                  <span class="rubric-name">Specs</span>
-                </span>
-                <svg class="details-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M6 15l6-6 6 6" />
-                </svg>
-              </button>
-
-              <div class="specs-body" id="details-card">
-                <dl class="specs-list">
-                  <div class="spec-row">
-                    <dt>Model</dt>
-                    <dd id="detail-model">SYNTX.AI, Seedance 2.5</dd>
-                  </div>
-                  <div class="spec-row">
-                    <dt>Resolution</dt>
-                    <dd id="detail-resolution">HD</dd>
-                  </div>
-                  <div class="spec-row">
-                    <dt>Size</dt>
-                    <dd id="detail-size">1424 &#215; 800</dd>
-                  </div>
-                  <div class="spec-row">
-                    <dt>Project</dt>
-                    <dd id="detail-project">The Other Side of the Glass</dd>
-                  </div>
-                  <div class="spec-row" id="detail-reach-row" hidden>
-                    <dt>Reach</dt>
-                    <dd class="spec-reach-val" id="detail-reach"></dd>
-                  </div>
-                </dl>
-              </div>
-
-              <!-- Optional Director Note -->
-              <p class="inspector-note-text" id="inspector-note-text" hidden></p>
-            </section>
-
-            <!-- 03 REFERENCES (Optional start frames / visual references, hidden when empty) -->
-            <section class="inspector-rubric" id="inspector-refs-section" aria-label="References" hidden>
-              <div class="inspector-section-head">
-                <span class="inspector-rubric-label">
-                  <span class="rubric-num">03</span>
-                  <span class="rubric-name">References</span>
-                </span>
-                <button type="button" class="inspector-copy-btn" id="inspector-ref-reset" hidden>Main frame</button>
-              </div>
-              <div class="inspector-refs-grid" id="inspector-refs-grid"></div>
-            </section>
+        <div class="lightbox-caption">
+          <div class="lightbox-meta-row">
+            <h2 class="lightbox-title" id="inspector-title">Snow Globe Awakening</h2>
+            <div class="lightbox-specs-line" id="inspector-specs-line"></div>
           </div>
 
-          <!-- Useful Bottom Action Dock (Pinned cleanly to bottom) -->
-          <div class="inspector-dock-actions">
-            <a class="inspector-primary-cta" href="https://t.me/dirtymoty" target="_blank" rel="noopener noreferrer">
-              Request similar visual
-            </a>
-            <div class="inspector-secondary-row">
-              <button type="button" class="inspector-secondary-btn" id="inspector-secondary-left">Open project</button>
-              <button type="button" class="inspector-secondary-btn" id="inspector-copy-link">Copy link</button>
+          <div class="lightbox-prompt-block">
+            <div class="prompt-clip-wrap" id="prompt-clip-wrap">
+              <p class="inspector-prompt-text" id="inspector-prompt-text"></p>
             </div>
+            <button type="button" class="prompt-expand-btn" id="prompt-expand-btn" aria-expanded="false" hidden>
+              <span id="prompt-expand-label">See all</span>
+            </button>
           </div>
-        </aside>
+
+          <p class="inspector-note-text" id="inspector-note-text" hidden></p>
+
+          <div class="lightbox-actions-row">
+            <button type="button" class="lightbox-text-action" id="inspector-copy-btn">Copy</button>
+            <button type="button" class="lightbox-text-action" id="inspector-copy-link">Copy link</button>
+            <button type="button" class="lightbox-text-action" id="inspector-open-project" hidden>Open project</button>
+            <a class="lightbox-text-action" href="https://t.me/dirtymoty" target="_blank" rel="noopener noreferrer">Request similar visual</a>
+          </div>
+
+          <!-- Optional References Strip (Hidden when empty) -->
+          <div class="lightbox-refs" id="inspector-refs-section" hidden>
+            <div class="lightbox-refs-head">
+              <span class="lightbox-refs-label">References</span>
+              <button type="button" class="lightbox-text-action" id="inspector-ref-reset" hidden>Main frame</button>
+            </div>
+            <div class="inspector-refs-grid" id="inspector-refs-grid"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261226b"></script>
+  <script type="module" src="js/app.js?v=20261226c"></script>
 </body>
 </html>

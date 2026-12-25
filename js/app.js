@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226b';
-import { buildProjectMedia, generatePlateUrl } from './plates.js?v=20261226b';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226c';
+import { buildProjectMedia, generatePlateUrl } from './plates.js?v=20261226c';
 
 // ============================================================================
 // DOM References
@@ -51,36 +51,23 @@ const caseNextBtn = document.getElementById('case-next-btn');
 const caseNextTitle = document.getElementById('case-next-title');
 
 const lightbox = document.getElementById('lightbox');
-const ambientBgA = document.getElementById('ambient-bg-a');
+const lightboxClose = document.getElementById('lightbox-close');
+const lightboxStage = document.getElementById('lightbox-stage');
 const lightboxMediaFrame = document.getElementById('lightbox-media-frame');
 const lightboxImg = document.getElementById('lightbox-img');
 let lightboxVideo = null;
-const stageExpandPanel = document.getElementById('stage-expand-panel');
-const stageCloseBtn = document.getElementById('stage-close-btn');
-const panelSidebarToggle = document.getElementById('panel-sidebar-toggle');
-const lightboxClose = document.getElementById('lightbox-close');
-const lightboxStage = document.getElementById('lightbox-stage');
-const inspectorResizeHandle = document.getElementById('inspector-resize-handle');
 const inspectorTitle = document.getElementById('inspector-title');
+const inspectorSpecsLine = document.getElementById('inspector-specs-line');
 const promptClipWrap = document.getElementById('prompt-clip-wrap');
 const inspectorPromptText = document.getElementById('inspector-prompt-text');
 const promptExpandBtn = document.getElementById('prompt-expand-btn');
 const promptExpandLabel = document.getElementById('prompt-expand-label');
 const inspectorCopyBtn = document.getElementById('inspector-copy-btn');
-const inspectorCopyLabel = document.getElementById('inspector-copy-label');
-const detailsToggleBtn = document.getElementById('details-toggle-btn');
-const detailsCard = document.getElementById('details-card');
-const detailModel = document.getElementById('detail-model');
-const detailResolution = document.getElementById('detail-resolution');
-const detailSize = document.getElementById('detail-size');
-const detailProject = document.getElementById('detail-project');
-const detailReachRow = document.getElementById('detail-reach-row');
-const detailReach = document.getElementById('detail-reach');
 const inspectorNoteText = document.getElementById('inspector-note-text');
 const inspectorRefsSection = document.getElementById('inspector-refs-section');
 const inspectorRefsGrid = document.getElementById('inspector-refs-grid');
 const inspectorRefReset = document.getElementById('inspector-ref-reset');
-const inspectorSecondaryLeft = document.getElementById('inspector-secondary-left');
+const inspectorOpenProject = document.getElementById('inspector-open-project');
 const inspectorCopyLink = document.getElementById('inspector-copy-link');
 
 const copyButtons = Array.from(document.querySelectorAll('.copy-btn'));
@@ -100,11 +87,8 @@ const state = {
   reelUsingA: true,
   reelTimer: null,
   viewerItem: null,
-  viewerOrigin: 'shots',
-  panelCollapsed: false,
+  viewerOrigin: 'social',
   promptExpanded: false,
-  detailsOpen: true,
-  inspectorWidth: 368,
   navLockId: null,
   navLockTimer: null
 };
@@ -1679,13 +1663,8 @@ function closeCase(opts = {}) {
 }
 
 // ============================================================================
-// Higgsfield + ChatGPT Floating Shot Inspector (Single-Shot Focus)
+// Pure Black Cinema Shot Viewer (Full Frame + Editorial Caption Below)
 // ============================================================================
-function setPanelCollapsed(collapsed) {
-  state.panelCollapsed = Boolean(collapsed);
-  lightbox.classList.toggle('is-panel-collapsed', state.panelCollapsed);
-}
-
 function setPromptExpanded(expanded) {
   state.promptExpanded = Boolean(expanded);
   promptClipWrap.classList.toggle('is-expanded', state.promptExpanded);
@@ -1697,16 +1676,10 @@ function syncPromptOverflow() {
   setPromptExpanded(false);
   promptClipWrap.scrollTop = 0;
   requestAnimationFrame(() => {
-    const overflows = inspectorPromptText.scrollHeight > 102;
+    const overflows = inspectorPromptText.scrollHeight > 72;
     promptClipWrap.classList.toggle('is-overflowing', overflows);
     promptExpandBtn.hidden = !overflows;
   });
-}
-
-function setDetailsOpen(isOpen) {
-  state.detailsOpen = Boolean(isOpen);
-  detailsCard.hidden = !state.detailsOpen;
-  detailsToggleBtn.setAttribute('aria-expanded', state.detailsOpen ? 'true' : 'false');
 }
 
 function unmountLightboxVideo() {
@@ -1718,7 +1691,6 @@ function unmountLightboxVideo() {
 }
 
 function showViewerMedia(src, videoUrl, altText) {
-  ambientBgA.src = src;
   if (videoUrl) {
     lightboxImg.hidden = true;
     if (!lightboxVideo) {
@@ -1788,23 +1760,24 @@ function renderViewerItem(item) {
   showViewerMedia(item.src, item.video, item.title);
 
   inspectorTitle.textContent = item.title;
+  inspectorSpecsLine.innerHTML = '';
+  const specs = [item.model, item.resolution || '2K', item.size || '2048 \u00d7 1152', item.project || 'Social Cut'].filter(Boolean);
+  specs.forEach((val) => {
+    const span = document.createElement('span');
+    span.textContent = val;
+    inspectorSpecsLine.appendChild(span);
+  });
+  if (item.reach) {
+    const reachSpan = document.createElement('span');
+    reachSpan.className = 'lightbox-spec-reach';
+    reachSpan.textContent = item.reach;
+    inspectorSpecsLine.appendChild(reachSpan);
+  }
+
   inspectorPromptText.textContent = item.prompt;
-  inspectorCopyLabel.textContent = 'Copy';
+  inspectorCopyBtn.textContent = 'Copy';
   inspectorCopyBtn.classList.remove('is-copied');
   syncPromptOverflow();
-
-  detailModel.textContent = item.model;
-  detailResolution.textContent = item.resolution || '2K';
-  detailSize.textContent = item.size || '2048 \u00d7 1152';
-  detailProject.textContent = item.project || 'Social Cut';
-
-  if (item.reach) {
-    detailReach.textContent = item.reach;
-    detailReachRow.hidden = false;
-  } else {
-    detailReach.textContent = '';
-    detailReachRow.hidden = true;
-  }
 
   if (item.note) {
     inspectorNoteText.textContent = item.note;
@@ -1816,18 +1789,8 @@ function renderViewerItem(item) {
 
   renderViewerReferences(item);
 
-  // Context-aware left bottom dock button: Open post / Open project (from Social) vs Copy prompt (inside Case)
-  if (state.viewerOrigin === 'social' && item.postUrl) {
-    inspectorSecondaryLeft.dataset.action = 'open-post';
-    inspectorSecondaryLeft.textContent = 'Open post \u2197';
-  } else if (state.viewerOrigin === 'social' && item.projectId) {
-    inspectorSecondaryLeft.dataset.action = 'open-project';
-    inspectorSecondaryLeft.textContent = 'Open project';
-  } else {
-    inspectorSecondaryLeft.dataset.action = 'copy-prompt';
-    inspectorSecondaryLeft.textContent = 'Copy prompt';
-  }
-  inspectorSecondaryLeft.classList.remove('is-copied');
+  const canOpenProject = state.viewerOrigin === 'social' && Boolean(item.projectId);
+  inspectorOpenProject.hidden = !canOpenProject;
 
   inspectorCopyLink.textContent = 'Copy link';
   inspectorCopyLink.classList.remove('is-copied');
@@ -1837,8 +1800,7 @@ function openViewer(item, origin = 'social') {
   if (!item) return;
   state.viewerItem = item;
   state.viewerOrigin = origin;
-  setPanelCollapsed(false);
-  setDetailsOpen(true);
+  lightbox.scrollTop = 0;
   renderViewerItem(item);
   body.classList.add('is-lightbox-open');
   lightbox.classList.add('is-open');
@@ -1852,38 +1814,6 @@ function closeViewer() {
   lightbox.classList.remove('is-open');
   lightbox.setAttribute('aria-hidden', 'true');
   if (dotMatrix && !state.activeCaseId) dotMatrix.setPaused(false);
-}
-
-function initPanelResize() {
-  let dragging = false;
-
-  const onPointerMove = (e) => {
-    if (!dragging) return;
-    const minW = 280;
-    const maxW = Math.min(560, Math.floor(window.innerWidth * 0.55));
-    const nextWidth = Math.max(minW, Math.min(maxW, window.innerWidth - e.clientX - 14));
-    state.inspectorWidth = nextWidth;
-    lightbox.style.setProperty('--inspector-width', `${nextWidth}px`);
-  };
-
-  const stopDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    lightbox.classList.remove('is-resizing');
-    window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('pointerup', stopDrag);
-    window.removeEventListener('pointercancel', stopDrag);
-  };
-
-  inspectorResizeHandle.addEventListener('pointerdown', (e) => {
-    if (window.innerWidth <= 960) return;
-    e.preventDefault();
-    dragging = true;
-    lightbox.classList.add('is-resizing');
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', stopDrag);
-    window.addEventListener('pointercancel', stopDrag);
-  });
 }
 
 // ============================================================================
@@ -2019,15 +1949,8 @@ function bindEvents() {
     }
   });
 
-  panelSidebarToggle.addEventListener('click', () => setPanelCollapsed(true));
-  stageExpandPanel.addEventListener('click', () => setPanelCollapsed(false));
-
   promptExpandBtn.addEventListener('click', () => {
     setPromptExpanded(!state.promptExpanded);
-  });
-
-  detailsToggleBtn.addEventListener('click', () => {
-    setDetailsOpen(!state.detailsOpen);
   });
 
   inspectorCopyBtn.addEventListener('click', () => {
@@ -2044,17 +1967,11 @@ function bindEvents() {
     showViewerMedia(item.src, item.video, item.title);
   });
 
-  inspectorSecondaryLeft.addEventListener('click', () => {
+  inspectorOpenProject.addEventListener('click', () => {
     const item = state.viewerItem;
-    if (!item) return;
-    if (inspectorSecondaryLeft.dataset.action === 'open-post' && item.postUrl) {
-      window.open(item.postUrl, '_blank', 'noopener,noreferrer');
-    } else if (inspectorSecondaryLeft.dataset.action === 'open-project' && item.projectId) {
-      closeViewer();
-      openCase(item.projectId);
-    } else if (item.prompt) {
-      copyText(item.prompt, inspectorSecondaryLeft, 'Copy prompt');
-    }
+    if (!item || !item.projectId) return;
+    closeViewer();
+    openCase(item.projectId);
   });
 
   inspectorCopyLink.addEventListener('click', () => {
@@ -2066,13 +1983,10 @@ function bindEvents() {
     copyText(shareUrl, inspectorCopyLink, 'Copy link');
   });
 
-  stageCloseBtn.addEventListener('click', closeViewer);
   lightboxClose.addEventListener('click', closeViewer);
   lightboxStage.addEventListener('click', (e) => {
-    if (e.target === lightboxStage) closeViewer();
+    if (e.target === lightboxStage || e.target === lightbox) closeViewer();
   });
-
-  initPanelResize();
 
   copyButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2097,15 +2011,7 @@ function bindEvents() {
       if (lightbox.classList.contains('is-open')) {
         closeViewer();
       } else if (state.activeCaseId) {
-        closeCase({ syncHistory: true });
-      }
-      return;
-    }
-
-    if (lightbox.classList.contains('is-open')) {
-      if ((e.key === 'i' || e.key === 'I') && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        setPanelCollapsed(!state.panelCollapsed);
+        closeCase({ syncHistory: true, scrollToId: 'works' });
       }
     }
   });
