@@ -1,5 +1,4 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226c';
-import { buildProjectMedia, generatePlateUrl } from './plates.js?v=20261226c';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226d';
 
 // ============================================================================
 // DOM References
@@ -68,6 +67,7 @@ const inspectorRefsSection = document.getElementById('inspector-refs-section');
 const inspectorRefsGrid = document.getElementById('inspector-refs-grid');
 const inspectorRefReset = document.getElementById('inspector-ref-reset');
 const inspectorOpenProject = document.getElementById('inspector-open-project');
+const inspectorExtLinks = document.getElementById('inspector-ext-links');
 const inspectorCopyLink = document.getElementById('inspector-copy-link');
 
 const copyButtons = Array.from(document.querySelectorAll('.copy-btn'));
@@ -75,7 +75,7 @@ const copyButtons = Array.from(document.querySelectorAll('.copy-btn'));
 // ============================================================================
 // Application State
 // ============================================================================
-const mediaMap = buildProjectMedia(PROJECTS);
+const mediaMap = new Map(PROJECTS.map((p) => [p.id, Array.isArray(p.realFrames) ? p.realFrames : []]));
 
 const state = {
   theme: rootEl.getAttribute('data-theme') === 'dark' ? 'dark' : 'light',
@@ -1254,21 +1254,27 @@ function renderWorksGrid() {
   });
 }
 
+function normalizeLinks(item) {
+  if (Array.isArray(item.links) && item.links.length) {
+    return item.links.filter((l) => l && l.url);
+  }
+  if (item.postUrl) {
+    return [{ label: 'Original post', url: item.postUrl }];
+  }
+  return [];
+}
+
 function buildSocialViewerItems() {
   return SOCIAL_WORKS.map((item) => ({
-    src:
-      item.src ||
-      (item.plateTheme
-        ? generatePlateUrl(item.plateTheme, item.frameIndex || 0)
-        : getProjectFrameUrl(item.projectId, item.frameIndex || 0)),
+    src: item.src || getProjectFrameUrl(item.projectId, item.frameIndex || 0),
     video: item.video || null,
     title: item.title,
     model: item.model,
-    resolution: item.resolution || '2K',
-    size: item.size || '2048 \u00d7 1152',
-    project: item.projectTitle || 'Social Cut',
+    resolution: item.resolution || 'Full HD',
+    size: item.size || '1080 \u00d7 1920',
+    project: item.projectTitle || '2D Anime Shorts',
     projectId: item.projectId || null,
-    postUrl: item.postUrl || null,
+    links: normalizeLinks(item),
     reach: item.reach || item.views || '',
     note: item.note || '',
     prompt: item.prompt,
@@ -1327,24 +1333,12 @@ function renderSocialGrid() {
     const media = document.createElement('div');
     media.className = 'social-media';
 
-    if (work.video) {
-      const vid = document.createElement('video');
-      vid.className = 'social-preview-video';
-      vid.src = work.video;
-      vid.poster = src;
-      vid.muted = true;
-      vid.loop = true;
-      vid.playsInline = true;
-      vid.preload = 'metadata';
-      media.appendChild(vid);
-    } else {
-      const mainImg = document.createElement('img');
-      mainImg.className = 'frame-main-img';
-      mainImg.src = src;
-      mainImg.alt = work.title;
-      mainImg.loading = 'lazy';
-      media.appendChild(mainImg);
-    }
+    const mainImg = document.createElement('img');
+    mainImg.className = 'frame-main-img';
+    mainImg.src = src;
+    mainImg.alt = work.title;
+    mainImg.loading = 'lazy';
+    media.appendChild(mainImg);
     media.appendChild(createHoverTeaserEl(src, work.model, work.prompt));
 
     const info = document.createElement('div');
@@ -1358,14 +1352,15 @@ function renderSocialGrid() {
     titleEl.textContent = work.title;
     titleRow.appendChild(titleEl);
 
-    if (work.postUrl) {
+    const primaryLink = viewerItem.links[0];
+    if (primaryLink && primaryLink.url) {
       const extLink = document.createElement('a');
       extLink.className = 'social-ext-link';
-      extLink.href = work.postUrl;
+      extLink.href = primaryLink.url;
       extLink.target = '_blank';
       extLink.rel = 'noopener noreferrer';
-      extLink.setAttribute('aria-label', `Open ${work.title} post`);
-      extLink.title = 'Open original post';
+      extLink.setAttribute('aria-label', `Watch ${work.title} on ${primaryLink.label}`);
+      extLink.title = `Watch on ${primaryLink.label}`;
       extLink.textContent = '\u2197';
       extLink.addEventListener('click', (e) => e.stopPropagation());
       titleRow.appendChild(extLink);
@@ -1421,14 +1416,16 @@ function resolveCaseMediaItem(project, frames, spec = {}) {
   const src = spec.src || frames[frameIdx] || frames[0] || '';
   return {
     src,
-    video: spec.video || null,
+    video: spec.video || baseNote.video || null,
+    contain: Boolean(spec.contain || baseNote.contain),
     title: spec.title || baseNote.title || `${project.title} Frame ${String(frameIdx + 1).padStart(2, '0')}`,
     model: spec.model || baseNote.model || (project.models ? project.models.join(', ') : project.pipeline),
-    resolution: spec.resolution || baseNote.resolution || '2K',
-    size: spec.size || baseNote.size || '2048 \u00d7 1152',
+    resolution: spec.resolution || baseNote.resolution || 'HD',
+    size: spec.size || baseNote.size || '1280 \u00d7 720',
     project: project.title,
     projectId: project.id,
-    reach: '',
+    links: normalizeLinks(spec.links ? spec : baseNote.links ? baseNote : project),
+    reach: spec.reach || baseNote.reach || '',
     note: spec.note || baseNote.note || '',
     prompt: spec.prompt || baseNote.prompt || project.description,
     references: spec.references || baseNote.references || []
@@ -1444,7 +1441,7 @@ function createCaseMediaNode(item, { eager = false } = {}) {
     wrap.className = 'case-video-wrap';
 
     const vid = document.createElement('video');
-    vid.className = 'case-video';
+    vid.className = `case-video${item.contain ? ' is-contain' : ''}`;
     vid.src = item.video;
     vid.poster = item.src;
     vid.controls = true;
@@ -1727,7 +1724,7 @@ function renderViewerReferences(item) {
   refs.forEach((ref, idx) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'inspector-ref-thumb';
+    btn.className = `inspector-ref-thumb${ref.vertical ? ' is-vertical' : ''}`;
     btn.setAttribute('aria-label', `Preview reference ${ref.label || idx + 1}`);
 
     const img = document.createElement('img');
@@ -1791,6 +1788,23 @@ function renderViewerItem(item) {
 
   const canOpenProject = state.viewerOrigin === 'social' && Boolean(item.projectId);
   inspectorOpenProject.hidden = !canOpenProject;
+
+  inspectorExtLinks.innerHTML = '';
+  const extLinks = normalizeLinks(item);
+  if (extLinks.length) {
+    extLinks.forEach((link) => {
+      const a = document.createElement('a');
+      a.className = 'lightbox-text-action';
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = `${link.label} \u2197`;
+      inspectorExtLinks.appendChild(a);
+    });
+    inspectorExtLinks.hidden = false;
+  } else {
+    inspectorExtLinks.hidden = true;
+  }
 
   inspectorCopyLink.textContent = 'Copy link';
   inspectorCopyLink.classList.remove('is-copied');

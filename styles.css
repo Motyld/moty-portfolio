@@ -635,17 +635,11 @@ body.is-case-open .home-stage {
   color: var(--ink-secondary);
 }
 
-/* Social Works Grid (Full-Width 3-col on 1440px, 4-col on 1800px+) */
+/* Social Works Grid (Vertical 9:16 editorial posters: 4-col on desktop, 2-col tablet, 1-col mobile) */
 .social-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(24px, 2.4vw, 36px) clamp(16px, 1.6vw, 24px);
-}
-
-@media (min-width: 1800px) {
-  .social-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 .social-card {
@@ -659,7 +653,7 @@ body.is-case-open .home-stage {
 .social-media {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 5;
   border-radius: 0;
   overflow: hidden;
   background-color: var(--bg-surface);
@@ -670,6 +664,7 @@ body.is-case-open .home-stage {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 20%;
   border-radius: 0;
   transform: none;
 }
@@ -1366,6 +1361,11 @@ body.is-case-open .home-stage {
   border-radius: 0;
 }
 
+.case-video.is-contain {
+  object-fit: contain;
+  background-color: #080809;
+}
+
 .case-video-bar {
   display: flex;
   align-items: center;
@@ -1684,6 +1684,13 @@ body.is-case-open .home-stage {
   padding-top: 2px;
 }
 
+.lightbox-ext-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 24px;
+}
+
 .lightbox-text-action {
   padding: 0;
   background-color: transparent;
@@ -1745,7 +1752,16 @@ body.is-case-open .home-stage {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+  object-position: center 20%;
   border-radius: 0;
+}
+
+.inspector-ref-thumb.is-vertical {
+  width: 72px;
+}
+
+.inspector-ref-thumb.is-vertical img {
+  aspect-ratio: 9 / 16;
 }
 
 .inspector-ref-thumb:hover,
