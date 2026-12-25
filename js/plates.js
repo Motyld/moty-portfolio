@@ -788,6 +788,161 @@ function renderBlenderMoto(ctx, variant) {
   }
 }
 
+// ============================================================================
+// SOCIAL EDITORIAL: AI FILMMAKING BREAKDOWN (Timeline & Director Pipeline Plate)
+// ============================================================================
+function renderEditorialBreakdown(ctx) {
+  // Deep cinema edit-bay matte backdrop
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#141312');
+  bg.addColorStop(0.55, '#191715');
+  bg.addColorStop(1, '#0e0d0c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle architectural grid lines
+  ctx.strokeStyle = 'rgba(243, 240, 234, 0.045)';
+  ctx.lineWidth = 1;
+  for (let x = 96; x < W; x += 96) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = 90; y < H; y += 90) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // Warm terracotta ambient light behind central sequence strip
+  const glow = ctx.createRadialGradient(W * 0.54, H * 0.44, 40, W * 0.54, H * 0.44, 560);
+  glow.addColorStop(0, 'rgba(201, 74, 42, 0.22)');
+  glow.addColorStop(0.55, 'rgba(201, 74, 42, 0.06)');
+  glow.addColorStop(1, 'rgba(201, 74, 42, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top editorial slate labels
+  ctx.save();
+  ctx.fillStyle = 'rgba(243, 240, 234, 0.52)';
+  ctx.font = '500 17px "DM Sans", sans-serif';
+  ctx.fillText('01 PIPELINE BREAKDOWN', 96, 94);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#C94A2A';
+  ctx.fillText('24 FPS   SEQ 04', W - 96, 94);
+  ctx.restore();
+
+  // Editorial storyboard sequence strip (4 clean 16:9 frame cells)
+  const stripY = 176;
+  const cellW = 332;
+  const cellH = 188;
+  const cellGap = 24;
+  const startX = 96;
+  const palettes = [
+    ['#2b2622', '#c94a2a', '01 BLOCKING'],
+    ['#1f2429', '#7d9ab8', '02 KEYFRAMES'],
+    ['#29231d', '#d9a441', '03 MOTION'],
+    ['#1d1c1b', '#f3f0ea', '04 FINAL GRADE']
+  ];
+
+  palettes.forEach(([base, accent, label], idx) => {
+    const cx = startX + idx * (cellW + cellGap);
+    ctx.fillStyle = base;
+    ctx.fillRect(cx, stripY, cellW, cellH);
+
+    // Subtle graphic composition inside each frame cell
+    const fg = ctx.createLinearGradient(cx, stripY, cx + cellW, stripY + cellH);
+    fg.addColorStop(0, 'rgba(255,255,255,0.03)');
+    fg.addColorStop(1, 'rgba(0,0,0,0.34)');
+    ctx.fillStyle = fg;
+    ctx.fillRect(cx, stripY, cellW, cellH);
+
+    ctx.fillStyle = accent;
+    ctx.globalAlpha = idx === 2 ? 0.85 : 0.65;
+    if (idx === 0) {
+      ctx.fillRect(cx + 32, stripY + 120, cellW - 64, 14);
+      ctx.fillRect(cx + 32, stripY + 92, 118, 12);
+    } else if (idx === 1) {
+      ctx.beginPath();
+      ctx.arc(cx + cellW * 0.5, stripY + cellH * 0.48, 42, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (idx === 2) {
+      ctx.beginPath();
+      ctx.moveTo(cx + 28, stripY + cellH - 36);
+      ctx.lineTo(cx + cellW - 28, stripY + 42);
+      ctx.lineTo(cx + cellW - 28, stripY + 62);
+      ctx.lineTo(cx + 28, stripY + cellH - 16);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillRect(cx + 36, stripY + 56, cellW - 72, 6);
+      ctx.fillStyle = '#C94A2A';
+      ctx.fillRect(cx + 36, stripY + 78, 132, 6);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = 'rgba(243, 240, 234, 0.72)';
+    ctx.font = '500 13px "DM Sans", sans-serif';
+    ctx.fillText(label, cx + 16, stripY + cellH - 16);
+  });
+
+  // Main title block
+  ctx.save();
+  ctx.fillStyle = '#F3F0EA';
+  ctx.font = '500 66px "DM Sans", sans-serif';
+  ctx.fillText('AI Filmmaking Breakdown', 96, 488);
+  ctx.fillStyle = 'rgba(243, 240, 234, 0.56)';
+  ctx.font = '400 22px "DM Sans", sans-serif';
+  ctx.fillText('Spatial continuity, camera blocking and editorial pacing', 96, 534);
+  ctx.restore();
+
+  // Clean multi-track NLE timeline at bottom
+  const tlX = 96;
+  const tlW = W - 192;
+  const rulerY = 612;
+
+  ctx.fillStyle = 'rgba(243, 240, 234, 0.22)';
+  for (let x = tlX; x <= tlX + tlW; x += 28) {
+    const tall = ((x - tlX) / 28) % 5 === 0;
+    ctx.fillRect(x, rulerY - (tall ? 14 : 7), 1.5, tall ? 14 : 7);
+  }
+
+  const tracks = [
+    { label: 'V2', y: 638, clips: [[0, 0.24, '#2d2a27'], [0.26, 0.44, '#3a342f'], [0.72, 0.28, '#2d2a27']] },
+    { label: 'V1', y: 694, clips: [[0, 0.34, '#262422'], [0.36, 0.29, '#C94A2A'], [0.67, 0.33, '#262422']] },
+    { label: 'A1', y: 750, clips: [[0, 0.62, '#1f2326'], [0.64, 0.36, '#1f2326']] }
+  ];
+
+  tracks.forEach((tr) => {
+    ctx.fillStyle = 'rgba(243, 240, 234, 0.42)';
+    ctx.font = '500 14px "DM Sans", sans-serif';
+    ctx.fillText(tr.label, tlX - 38, tr.y + 27);
+
+    tr.clips.forEach(([startFrac, widthFrac, color]) => {
+      const cx = tlX + startFrac * tlW;
+      const cw = widthFrac * tlW;
+      ctx.fillStyle = color;
+      ctx.fillRect(cx, tr.y, cw, 40);
+    });
+  });
+
+  // Terracotta playhead needle
+  const playheadX = tlX + tlW * 0.47;
+  ctx.fillStyle = '#C94A2A';
+  ctx.fillRect(playheadX - 1.5, rulerY - 18, 3, 204);
+  ctx.beginPath();
+  ctx.moveTo(playheadX - 10, rulerY - 22);
+  ctx.lineTo(playheadX + 10, rulerY - 22);
+  ctx.lineTo(playheadX, rulerY - 8);
+  ctx.closePath();
+  ctx.fill();
+
+  addFinePaperGrain(ctx, 4011, 0.045, 0.03);
+  addCinemaVignette(ctx, 0.38);
+}
+
 export function generatePlateUrl(theme, variant) {
   const canvas = document.createElement('canvas');
   canvas.width = W;
@@ -798,6 +953,8 @@ export function generatePlateUrl(theme, variant) {
     renderAshYellow(ctx, variant);
   } else if (theme === 'muse-acting') {
     renderMuseActing(ctx, variant);
+  } else if (theme === 'editorial-breakdown') {
+    renderEditorialBreakdown(ctx);
   } else {
     renderBlenderMoto(ctx, variant);
   }

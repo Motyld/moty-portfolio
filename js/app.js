@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226a';
-import { buildProjectMedia } from './plates.js?v=20261226a';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226b';
+import { buildProjectMedia, generatePlateUrl } from './plates.js?v=20261226b';
 
 // ============================================================================
 // DOM References
@@ -13,9 +13,9 @@ const navLinks = Array.from(document.querySelectorAll('[data-scroll-to]'));
 const themeToggle = document.getElementById('theme-toggle');
 
 const heroReelViewport = document.getElementById('hero-reel-viewport');
-const reelVideo = document.getElementById('reel-video');
 const reelImgA = document.getElementById('reel-img-a');
 const reelImgB = document.getElementById('reel-img-b');
+let reelVideo = null;
 const reelCaptionTitle = document.getElementById('reel-caption-title');
 const reelCaptionMeta = document.getElementById('reel-caption-meta');
 const reelIndicators = document.getElementById('hero-reel-indicators');
@@ -52,8 +52,9 @@ const caseNextTitle = document.getElementById('case-next-title');
 
 const lightbox = document.getElementById('lightbox');
 const ambientBgA = document.getElementById('ambient-bg-a');
+const lightboxMediaFrame = document.getElementById('lightbox-media-frame');
 const lightboxImg = document.getElementById('lightbox-img');
-const lightboxVideo = document.getElementById('lightbox-video');
+let lightboxVideo = null;
 const stageExpandPanel = document.getElementById('stage-expand-panel');
 const stageCloseBtn = document.getElementById('stage-close-btn');
 const panelSidebarToggle = document.getElementById('panel-sidebar-toggle');
@@ -1056,6 +1057,40 @@ function renderReelIndicators() {
   });
 }
 
+function mountReelVideo(videoSrc, posterSrc) {
+  if (!reelVideo) {
+    reelVideo = document.createElement('video');
+    reelVideo.className = 'reel-video';
+    reelVideo.id = 'reel-video';
+    reelVideo.muted = true;
+    reelVideo.loop = true;
+    reelVideo.playsInline = true;
+    reelVideo.addEventListener('loadeddata', () => {
+      if (dotMatrix && reelVideo && reelVideo.isConnected) {
+        dotMatrix.onReelFrameChange(reelVideo, { triggerRipple: false });
+      }
+    });
+    reelVideo.addEventListener('play', () => {
+      if (dotMatrix && reelVideo && reelVideo.isConnected && dotMatrix.canRunLoop()) {
+        dotMatrix.startLoop();
+      }
+    });
+    heroReelViewport.insertBefore(reelVideo, reelImgA);
+  }
+  reelVideo.src = videoSrc;
+  reelVideo.poster = posterSrc;
+  reelVideo.play().catch(() => {});
+  return reelVideo;
+}
+
+function unmountReelVideo() {
+  if (!reelVideo) return;
+  reelVideo.pause();
+  reelVideo.removeAttribute('src');
+  reelVideo.remove();
+  reelVideo = null;
+}
+
 function showReelFrame(nextIdx) {
   const count = HERO_REEL.length;
   const idx = ((nextIdx % count) + count) % count;
@@ -1066,19 +1101,11 @@ function showReelFrame(nextIdx) {
 
   let activeMediaEl = null;
   if (entry.video) {
-    reelVideo.src = entry.video;
-    reelVideo.poster = stillSrc;
-    reelVideo.hidden = false;
-    reelVideo.play().catch(() => {});
+    activeMediaEl = mountReelVideo(entry.video, stillSrc);
     reelImgA.classList.remove('is-current');
     reelImgB.classList.remove('is-current');
-    activeMediaEl = reelVideo;
   } else {
-    if (!reelVideo.hidden) {
-      reelVideo.pause();
-      reelVideo.removeAttribute('src');
-      reelVideo.hidden = true;
-    }
+    unmountReelVideo();
     const incoming = state.reelUsingA ? reelImgB : reelImgA;
     const outgoing = state.reelUsingA ? reelImgA : reelImgB;
 
@@ -1122,14 +1149,11 @@ function initHeroReel() {
   const firstStill = getProjectFrameUrl(first.projectId, first.frameIndex);
   let firstMediaEl = null;
   if (first.video) {
-    reelVideo.src = first.video;
-    reelVideo.poster = firstStill;
-    reelVideo.hidden = false;
-    reelVideo.play().catch(() => {});
+    firstMediaEl = mountReelVideo(first.video, firstStill);
     reelImgA.classList.remove('is-current');
     reelImgB.classList.remove('is-current');
-    firstMediaEl = reelVideo;
   } else {
+    unmountReelVideo();
     reelImgA.src = firstStill;
     reelImgA.alt = first.caption;
     reelImgA.classList.add('is-current');
@@ -1151,17 +1175,6 @@ function initHeroReel() {
     const entry = HERO_REEL[state.reelIndex];
     if (entry) openCase(entry.projectId);
   };
-
-  reelVideo.addEventListener('loadeddata', () => {
-    if (dotMatrix && !reelVideo.hidden) {
-      dotMatrix.onReelFrameChange(reelVideo, { triggerRipple: false });
-    }
-  });
-  reelVideo.addEventListener('play', () => {
-    if (dotMatrix && !reelVideo.hidden && dotMatrix.canRunLoop()) {
-      dotMatrix.startLoop();
-    }
-  });
 
   heroReelViewport.addEventListener('click', openCurrentReelProject);
   heroReelViewport.addEventListener('keydown', (e) => {
@@ -1259,7 +1272,11 @@ function renderWorksGrid() {
 
 function buildSocialViewerItems() {
   return SOCIAL_WORKS.map((item) => ({
-    src: item.src || getProjectFrameUrl(item.projectId, item.frameIndex || 0),
+    src:
+      item.src ||
+      (item.plateTheme
+        ? generatePlateUrl(item.plateTheme, item.frameIndex || 0)
+        : getProjectFrameUrl(item.projectId, item.frameIndex || 0)),
     video: item.video || null,
     title: item.title,
     model: item.model,
@@ -1630,19 +1647,33 @@ function closeCase(opts = {}) {
   updateActiveNav();
   if (dotMatrix) dotMatrix.setPaused(false);
 
-  if (syncHistory && window.location.hash.startsWith('#work/')) {
-    if (history.state && history.state.view === 'case') {
-      history.back();
-    } else {
-      history.replaceState({ view: 'home' }, '', scrollToId ? `#${scrollToId}` : window.location.pathname);
+  if (syncHistory) {
+    if (scrollToId) {
+      history.replaceState({ view: 'home', section: scrollToId }, '', `#${scrollToId}`);
+    } else if (window.location.hash.startsWith('#work/')) {
+      if (history.state && history.state.view === 'case') {
+        history.back();
+      } else {
+        history.replaceState({ view: 'home' }, '', window.location.pathname);
+      }
     }
   }
 
   requestAnimationFrame(() => {
     if (scrollToId) {
-      scrollToSection(scrollToId);
+      const target = document.getElementById(scrollToId);
+      if (target) {
+        const headerEl = document.getElementById('site-header');
+        const headerOffset = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 76;
+        const targetTop = Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - headerOffset));
+        clearNavLock();
+        window.scrollTo(0, targetTop);
+        setActiveNavLink(scrollToId);
+        updateActiveNav();
+      }
     } else {
       window.scrollTo(0, state.savedHomeScrollY);
+      updateActiveNav();
     }
   });
 }
@@ -1678,19 +1709,32 @@ function setDetailsOpen(isOpen) {
   detailsToggleBtn.setAttribute('aria-expanded', state.detailsOpen ? 'true' : 'false');
 }
 
+function unmountLightboxVideo() {
+  if (!lightboxVideo) return;
+  lightboxVideo.pause();
+  lightboxVideo.removeAttribute('src');
+  lightboxVideo.remove();
+  lightboxVideo = null;
+}
+
 function showViewerMedia(src, videoUrl, altText) {
   ambientBgA.src = src;
   if (videoUrl) {
     lightboxImg.hidden = true;
-    lightboxVideo.hidden = false;
+    if (!lightboxVideo) {
+      lightboxVideo = document.createElement('video');
+      lightboxVideo.className = 'lightbox-video';
+      lightboxVideo.id = 'lightbox-video';
+      lightboxVideo.controls = true;
+      lightboxVideo.playsInline = true;
+      lightboxMediaFrame.insertBefore(lightboxVideo, lightboxImg);
+    }
     lightboxVideo.muted = false;
     lightboxVideo.src = videoUrl;
     lightboxVideo.poster = src;
     lightboxVideo.play().catch(() => {});
   } else {
-    lightboxVideo.pause();
-    lightboxVideo.removeAttribute('src');
-    lightboxVideo.hidden = true;
+    unmountLightboxVideo();
     lightboxImg.hidden = false;
     lightboxImg.src = src;
     lightboxImg.alt = altText || 'Project frame';
@@ -1803,8 +1847,7 @@ function openViewer(item, origin = 'social') {
 }
 
 function closeViewer() {
-  lightboxVideo.pause();
-  lightboxVideo.removeAttribute('src');
+  unmountLightboxVideo();
   body.classList.remove('is-lightbox-open');
   lightbox.classList.remove('is-open');
   lightbox.setAttribute('aria-hidden', 'true');
@@ -1863,7 +1906,8 @@ function clearNavLock() {
 function scrollToSection(sectionId) {
   const target = document.getElementById(sectionId);
   if (!target) return;
-  const headerOffset = 78;
+  const headerEl = document.getElementById('site-header');
+  const headerOffset = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 76;
   const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
 
   clearNavLock();
@@ -1965,8 +2009,8 @@ function bindEvents() {
     tab.addEventListener('click', () => setShowcaseMode(tab.dataset.mode));
   });
 
-  caseBackTop.addEventListener('click', () => closeCase({ syncHistory: true }));
-  caseBackBottom.addEventListener('click', () => closeCase({ syncHistory: true }));
+  caseBackTop.addEventListener('click', () => closeCase({ syncHistory: true, scrollToId: 'works' }));
+  caseBackBottom.addEventListener('click', () => closeCase({ syncHistory: true, scrollToId: 'works' }));
 
   caseNextBtn.addEventListener('click', () => {
     const nextId = caseNextBtn.dataset.nextId;

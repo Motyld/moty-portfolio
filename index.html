@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226a">
+  <link rel="stylesheet" href="styles.css?v=20261226b">
 </head>
 <body>
   <!-- Subtle Hover-Only Optical Chromatic Shift Filter (images stay 100% sharp at rest) -->
@@ -58,7 +58,10 @@
   <header class="site-header" id="site-header">
     <div class="header-inner">
       <button type="button" class="brand-mark" id="brand-home" aria-label="MOTY home">MOTY</button>
-      <h1 class="site-role">AI Film &amp; Visual Director</h1>
+      <div class="site-role-line">
+        <h1 class="site-role">AI Film &amp; Visual Director</h1>
+        <span class="site-reach">9M+ views</span>
+      </div>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#works" class="nav-item" data-scroll-to="works">Works</a>
         <a href="#what-i-do" class="nav-item" data-scroll-to="what-i-do">What I do</a>
@@ -90,12 +93,14 @@
       <section class="hero-section" id="top" aria-label="Introduction">
         <canvas id="dot-matrix-canvas" class="dot-matrix-canvas" aria-hidden="true"></canvas>
         <div class="container">
-          <p class="hero-mobile-role" aria-hidden="true">AI Film &amp; Visual Director</p>
+          <div class="hero-mobile-bar" aria-hidden="true">
+            <span class="hero-mobile-role">AI Film &amp; Visual Director</span>
+            <span class="hero-mobile-reach">9M+ views</span>
+          </div>
 
-          <!-- Live Widescreen Showreel Frame (supports <video> or crossfading stills) -->
+          <!-- Live Widescreen Showreel Frame (supports <video> dynamically when provided) -->
           <div class="hero-reel" id="hero-reel" role="region" aria-label="Featured frames reel">
             <div class="hero-reel-viewport" id="hero-reel-viewport" tabindex="0" role="button" aria-label="Open featured project">
-              <video class="reel-video" id="reel-video" muted loop playsinline hidden></video>
               <img class="reel-slide is-current" id="reel-img-a" src="assets/syntx-cover.jpg" alt="The Other Side of the Glass">
               <img class="reel-slide" id="reel-img-b" src="assets/syntx-frame18.jpg" alt="" aria-hidden="true">
               <div class="hero-reel-scrim" aria-hidden="true"></div>
@@ -368,7 +373,6 @@
         </div>
 
         <div class="lightbox-media-frame" id="lightbox-media-frame">
-          <video class="lightbox-video" id="lightbox-video" controls playsinline hidden></video>
           <img class="lightbox-img" id="lightbox-img" src="" alt="Project frame">
         </div>
       </div>
@@ -491,6 +495,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261226a"></script>
+  <script type="module" src="js/app.js?v=20261226b"></script>
 </body>
 </html>
