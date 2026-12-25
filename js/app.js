@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js';
-import { buildProjectMedia } from './plates.js';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226a';
+import { buildProjectMedia } from './plates.js?v=20261226a';
 
 // ============================================================================
 // DOM References
