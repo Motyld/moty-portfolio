@@ -1,4 +1,4 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SHOTS } from './data.js';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js';
 import { buildProjectMedia } from './plates.js';
 
 // ============================================================================
@@ -22,11 +22,11 @@ const reelIndicators = document.getElementById('hero-reel-indicators');
 
 const showcaseTabs = Array.from(document.querySelectorAll('.showcase-tab'));
 const countProjectsEl = document.getElementById('count-projects');
-const countShotsEl = document.getElementById('count-shots');
+const countSocialEl = document.getElementById('count-social');
 const worksToolbar = document.getElementById('works-toolbar');
 const filterBar = document.getElementById('filter-bar');
 const worksGrid = document.getElementById('works-grid');
-const shotsGrid = document.getElementById('shots-grid');
+const socialGrid = document.getElementById('social-grid');
 const recognitionList = document.getElementById('recognition-list');
 
 const caseOverlay = document.getElementById('case-overlay');
@@ -41,8 +41,11 @@ const caseMetaYear = document.getElementById('case-meta-year');
 const caseMetaDuration = document.getElementById('case-meta-duration');
 const caseMetaClient = document.getElementById('case-meta-client');
 const caseMetaFormat = document.getElementById('case-meta-format');
+const caseMetaReachRow = document.getElementById('case-meta-reach-row');
+const caseMetaReach = document.getElementById('case-meta-reach');
 const caseMetaRole = document.getElementById('case-meta-role');
 const caseModelStack = document.getElementById('case-model-stack');
+const caseHeroMedia = document.getElementById('case-hero-media');
 const caseGallery = document.getElementById('case-gallery');
 const caseNextBtn = document.getElementById('case-next-btn');
 const caseNextTitle = document.getElementById('case-next-title');
@@ -70,7 +73,12 @@ const detailModel = document.getElementById('detail-model');
 const detailResolution = document.getElementById('detail-resolution');
 const detailSize = document.getElementById('detail-size');
 const detailProject = document.getElementById('detail-project');
+const detailReachRow = document.getElementById('detail-reach-row');
+const detailReach = document.getElementById('detail-reach');
 const inspectorNoteText = document.getElementById('inspector-note-text');
+const inspectorRefsSection = document.getElementById('inspector-refs-section');
+const inspectorRefsGrid = document.getElementById('inspector-refs-grid');
+const inspectorRefReset = document.getElementById('inspector-ref-reset');
 const inspectorSecondaryLeft = document.getElementById('inspector-secondary-left');
 const inspectorCopyLink = document.getElementById('inspector-copy-link');
 
@@ -1165,7 +1173,7 @@ function initHeroReel() {
 }
 
 // ============================================================================
-// Selected Works: Projects Grid, Shots Gallery & Clients/Recognition
+// Selected Works: Projects Grid, Social Works & Clients/Recognition
 // ============================================================================
 function getFilteredProjects(filterId) {
   if (filterId === 'all') return PROJECTS;
@@ -1173,7 +1181,7 @@ function getFilteredProjects(filterId) {
 }
 
 function setShowcaseMode(mode) {
-  state.showcaseMode = mode === 'shots' ? 'shots' : 'projects';
+  state.showcaseMode = mode === 'social' ? 'social' : 'projects';
   const isProjects = state.showcaseMode === 'projects';
 
   showcaseTabs.forEach((tab) => {
@@ -1184,7 +1192,7 @@ function setShowcaseMode(mode) {
 
   worksToolbar.hidden = !isProjects;
   worksGrid.hidden = !isProjects;
-  shotsGrid.hidden = isProjects;
+  socialGrid.hidden = isProjects;
 }
 
 function renderFilters() {
@@ -1249,18 +1257,21 @@ function renderWorksGrid() {
   });
 }
 
-function buildShotViewerItems() {
-  return SHOTS.map((shot) => ({
-    src: getProjectFrameUrl(shot.projectId, shot.frameIndex),
-    video: shot.video || null,
-    title: shot.title,
-    model: shot.model,
-    resolution: shot.resolution || '2K',
-    size: shot.size || '2048 \u00d7 1152',
-    project: shot.projectTitle || 'Standalone Shot',
-    projectId: shot.projectId || null,
-    note: shot.note || '',
-    prompt: shot.prompt
+function buildSocialViewerItems() {
+  return SOCIAL_WORKS.map((item) => ({
+    src: item.src || getProjectFrameUrl(item.projectId, item.frameIndex || 0),
+    video: item.video || null,
+    title: item.title,
+    model: item.model,
+    resolution: item.resolution || '2K',
+    size: item.size || '2048 \u00d7 1152',
+    project: item.projectTitle || 'Social Cut',
+    projectId: item.projectId || null,
+    postUrl: item.postUrl || null,
+    reach: item.reach || item.views || '',
+    note: item.note || '',
+    prompt: item.prompt,
+    references: item.references || []
   }));
 }
 
@@ -1297,52 +1308,92 @@ function createHoverTeaserEl(src, model, prompt) {
   return teaser;
 }
 
-function renderShotsGrid() {
-  shotsGrid.innerHTML = '';
-  countShotsEl.textContent = String(SHOTS.length);
-  const viewerItems = buildShotViewerItems();
+function renderSocialGrid() {
+  socialGrid.innerHTML = '';
+  countSocialEl.textContent = String(SOCIAL_WORKS.length);
+  const viewerItems = buildSocialViewerItems();
 
-  SHOTS.forEach((shot, idx) => {
-    const src = viewerItems[idx].src;
+  SOCIAL_WORKS.forEach((work, idx) => {
+    const viewerItem = viewerItems[idx];
+    const src = viewerItem.src;
     const card = document.createElement('article');
-    card.className = 'shot-card';
+    card.className = 'social-card';
     card.tabIndex = 0;
     card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', `Inspect shot ${shot.title}`);
-    card.style.animationDelay = `${idx * 35}ms`;
+    card.setAttribute('aria-label', `Inspect social work ${work.title}`);
+    card.style.animationDelay = `${idx * 40}ms`;
 
     const media = document.createElement('div');
-    media.className = 'shot-media';
+    media.className = 'social-media';
 
-    const mainImg = document.createElement('img');
-    mainImg.className = 'frame-main-img';
-    mainImg.src = src;
-    mainImg.alt = shot.title;
-    mainImg.loading = 'lazy';
-
-    media.appendChild(mainImg);
-    media.appendChild(createHoverTeaserEl(src, shot.model, shot.prompt));
+    if (work.video) {
+      const vid = document.createElement('video');
+      vid.className = 'social-preview-video';
+      vid.src = work.video;
+      vid.poster = src;
+      vid.muted = true;
+      vid.loop = true;
+      vid.playsInline = true;
+      vid.preload = 'metadata';
+      media.appendChild(vid);
+    } else {
+      const mainImg = document.createElement('img');
+      mainImg.className = 'frame-main-img';
+      mainImg.src = src;
+      mainImg.alt = work.title;
+      mainImg.loading = 'lazy';
+      media.appendChild(mainImg);
+    }
+    media.appendChild(createHoverTeaserEl(src, work.model, work.prompt));
 
     const info = document.createElement('div');
-    info.className = 'shot-info';
-    info.innerHTML = `
-      <h3 class="shot-title">${shot.title}</h3>
-      <span class="shot-model">${shot.model}</span>
+    info.className = 'social-info';
+
+    const titleRow = document.createElement('div');
+    titleRow.className = 'social-title-row';
+
+    const titleEl = document.createElement('h3');
+    titleEl.className = 'social-title';
+    titleEl.textContent = work.title;
+    titleRow.appendChild(titleEl);
+
+    if (work.postUrl) {
+      const extLink = document.createElement('a');
+      extLink.className = 'social-ext-link';
+      extLink.href = work.postUrl;
+      extLink.target = '_blank';
+      extLink.rel = 'noopener noreferrer';
+      extLink.setAttribute('aria-label', `Open ${work.title} post`);
+      extLink.title = 'Open original post';
+      extLink.textContent = '\u2197';
+      extLink.addEventListener('click', (e) => e.stopPropagation());
+      titleRow.appendChild(extLink);
+    }
+
+    const metrics = document.createElement('div');
+    metrics.className = 'social-metrics';
+    metrics.innerHTML = `
+      <span class="social-platform">${work.platforms}</span>
+      <span class="social-views">${work.views}</span>
+      ${work.likes ? `<span class="social-likes">${work.likes}</span>` : ''}
+      ${work.duration ? `<span class="social-duration">${work.duration}</span>` : ''}
     `;
 
+    info.appendChild(titleRow);
+    info.appendChild(metrics);
     card.appendChild(media);
     card.appendChild(info);
 
-    const openThisShot = () => openViewer(viewerItems[idx], 'shots');
-    card.addEventListener('click', openThisShot);
+    const openThisWork = () => openViewer(viewerItem, 'social');
+    card.addEventListener('click', openThisWork);
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        openThisShot();
+        openThisWork();
       }
     });
 
-    shotsGrid.appendChild(card);
+    socialGrid.appendChild(card);
   });
 }
 
@@ -1361,24 +1412,77 @@ function renderRecognition() {
 }
 
 // ============================================================================
-// Case Study View + Direct Shot Inspector + pushState History
+// Case Study View + Modular Workflow Chapters + Shot Inspector + pushState
 // ============================================================================
-function buildCaseViewerItems(project, frames) {
-  return frames.map((src, frameIdx) => {
-    const note = (project.frameNotes && project.frameNotes[frameIdx]) || {};
-    return {
-      src,
-      video: null,
-      title: note.title || `${project.title} Frame ${String(frameIdx + 1).padStart(2, '0')}`,
-      model: note.model || (project.models ? project.models.join(', ') : project.pipeline),
-      resolution: note.resolution || '2K',
-      size: note.size || '2048 \u00d7 1152',
-      project: project.title,
-      projectId: project.id,
-      note: note.note || '',
-      prompt: note.prompt || project.description
-    };
-  });
+function resolveCaseMediaItem(project, frames, spec = {}) {
+  const frameIdx = typeof spec.frameIndex === 'number' ? spec.frameIndex : 0;
+  const baseNote = (project.frameNotes && project.frameNotes[frameIdx]) || {};
+  const src = spec.src || frames[frameIdx] || frames[0] || '';
+  return {
+    src,
+    video: spec.video || null,
+    title: spec.title || baseNote.title || `${project.title} Frame ${String(frameIdx + 1).padStart(2, '0')}`,
+    model: spec.model || baseNote.model || (project.models ? project.models.join(', ') : project.pipeline),
+    resolution: spec.resolution || baseNote.resolution || '2K',
+    size: spec.size || baseNote.size || '2048 \u00d7 1152',
+    project: project.title,
+    projectId: project.id,
+    reach: '',
+    note: spec.note || baseNote.note || '',
+    prompt: spec.prompt || baseNote.prompt || project.description,
+    references: spec.references || baseNote.references || []
+  };
+}
+
+function createCaseMediaNode(item, { eager = false } = {}) {
+  if (item.video) {
+    const card = document.createElement('div');
+    card.className = 'case-video-card';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'case-video-wrap';
+
+    const vid = document.createElement('video');
+    vid.className = 'case-video';
+    vid.src = item.video;
+    vid.poster = item.src;
+    vid.controls = true;
+    vid.playsInline = true;
+    vid.preload = 'metadata';
+    wrap.appendChild(vid);
+
+    const bar = document.createElement('div');
+    bar.className = 'case-video-bar';
+    const inspectBtn = document.createElement('button');
+    inspectBtn.type = 'button';
+    inspectBtn.className = 'case-video-inspect-btn';
+    inspectBtn.textContent = 'Inspect prompt \u2197';
+    inspectBtn.addEventListener('click', () => {
+      vid.pause();
+      openViewer(item, 'case');
+    });
+    bar.appendChild(inspectBtn);
+
+    card.appendChild(wrap);
+    card.appendChild(bar);
+    return card;
+  }
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'case-frame-btn';
+  btn.setAttribute('aria-label', `Inspect frame: ${item.title}`);
+
+  const img = document.createElement('img');
+  img.className = 'frame-main-img';
+  img.src = item.src;
+  img.alt = item.title;
+  img.loading = eager ? 'eager' : 'lazy';
+
+  btn.appendChild(img);
+  btn.appendChild(createHoverTeaserEl(item.src, item.model, item.prompt));
+  btn.addEventListener('click', () => openViewer(item, 'case'));
+  return btn;
 }
 
 function populateCase(project) {
@@ -1398,7 +1502,15 @@ function populateCase(project) {
   caseMetaFormat.textContent = project.format;
   caseMetaRole.textContent = project.role;
 
-  // Model Stack
+  if (project.reach) {
+    caseMetaReach.textContent = project.reach;
+    caseMetaReachRow.hidden = false;
+  } else {
+    caseMetaReach.textContent = '';
+    caseMetaReachRow.hidden = true;
+  }
+
+  // Pipeline / Model Stack
   caseModelStack.innerHTML = '';
   const stack = project.models && project.models.length ? project.models : project.pipeline.split(',').map((s) => s.trim());
   stack.forEach((name) => {
@@ -1412,41 +1524,61 @@ function populateCase(project) {
   caseNextBtn.dataset.nextId = nextProject.id;
 
   const frames = mediaMap.get(project.id) || [];
-  const viewerItems = buildCaseViewerItems(project, frames);
 
-  // Clean Single-Instance Gallery (optional <video> on top, then pure stills with hover progressive blur + prompt teaser)
+  // 1. Full-Width Hero Film / Frame
+  caseHeroMedia.innerHTML = '';
+  const heroItem = resolveCaseMediaItem(project, frames, {
+    frameIndex: typeof project.heroFrameIndex === 'number' ? project.heroFrameIndex : 0,
+    video: project.video || null
+  });
+  caseHeroMedia.appendChild(createCaseMediaNode(heroItem, { eager: true }));
+
+  // 2. Modular Workflow Chapters (01 / 02 / 03, Full-Width & 50/50 Pairs)
   caseGallery.innerHTML = '';
+  const chapters =
+    project.chapters && project.chapters.length
+      ? project.chapters
+      : [
+          {
+            num: '01',
+            title: 'Selected Frames',
+            note: '',
+            layout: 'full',
+            items: frames.map((_, i) => ({ frameIndex: i }))
+          }
+        ];
 
-  if (project.video) {
-    const wrap = document.createElement('div');
-    wrap.className = 'case-video-wrap';
-    const vid = document.createElement('video');
-    vid.className = 'case-video';
-    vid.src = project.video;
-    vid.poster = frames[0] || '';
-    vid.controls = true;
-    vid.playsInline = true;
-    vid.preload = 'metadata';
-    wrap.appendChild(vid);
-    caseGallery.appendChild(wrap);
-  }
+  chapters.forEach((chapter) => {
+    const section = document.createElement('section');
+    section.className = 'case-chapter';
 
-  viewerItems.forEach((item, frameIdx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'case-frame-btn';
-    btn.setAttribute('aria-label', `Inspect frame ${frameIdx + 1}: ${item.title}`);
+    const head = document.createElement('div');
+    head.className = 'case-chapter-head';
 
-    const img = document.createElement('img');
-    img.className = 'frame-main-img';
-    img.src = item.src;
-    img.alt = `${project.title} still ${frameIdx + 1}`;
-    img.loading = frameIdx === 0 ? 'eager' : 'lazy';
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'case-chapter-title-wrap';
+    titleWrap.innerHTML = `<span class="case-chapter-num">${chapter.num}</span><h2 class="case-chapter-title">${chapter.title}</h2>`;
+    head.appendChild(titleWrap);
 
-    btn.appendChild(img);
-    btn.appendChild(createHoverTeaserEl(item.src, item.model, item.prompt));
-    btn.addEventListener('click', () => openViewer(item, 'case'));
-    caseGallery.appendChild(btn);
+    if (chapter.note) {
+      const noteEl = document.createElement('p');
+      noteEl.className = 'case-chapter-note';
+      noteEl.textContent = chapter.note;
+      head.appendChild(noteEl);
+    }
+
+    const mediaGrid = document.createElement('div');
+    const layoutClass = chapter.layout === 'pair' ? 'is-pair' : 'is-full';
+    mediaGrid.className = `case-chapter-media ${layoutClass}`;
+
+    (chapter.items || []).forEach((spec) => {
+      const mediaItem = resolveCaseMediaItem(project, frames, spec);
+      mediaGrid.appendChild(createCaseMediaNode(mediaItem));
+    });
+
+    section.appendChild(head);
+    section.appendChild(mediaGrid);
+    caseGallery.appendChild(section);
   });
 }
 
@@ -1487,9 +1619,8 @@ function closeCase(opts = {}) {
     closeViewer();
   }
 
-  // Pause any video playing inside case overlay
-  const playingVideo = caseGallery.querySelector('video');
-  if (playingVideo) playingVideo.pause();
+  // Pause any videos playing inside case overlay
+  caseOverlay.querySelectorAll('video').forEach((v) => v.pause());
 
   smoothScroll.stop();
   state.activeCaseId = null;
@@ -1547,24 +1678,70 @@ function setDetailsOpen(isOpen) {
   detailsToggleBtn.setAttribute('aria-expanded', state.detailsOpen ? 'true' : 'false');
 }
 
-function renderViewerItem(item) {
-  if (!item) return;
-
-  ambientBgA.src = item.src;
-
-  if (item.video) {
+function showViewerMedia(src, videoUrl, altText) {
+  ambientBgA.src = src;
+  if (videoUrl) {
     lightboxImg.hidden = true;
     lightboxVideo.hidden = false;
-    lightboxVideo.src = item.video;
-    lightboxVideo.poster = item.src;
+    lightboxVideo.muted = false;
+    lightboxVideo.src = videoUrl;
+    lightboxVideo.poster = src;
+    lightboxVideo.play().catch(() => {});
   } else {
     lightboxVideo.pause();
     lightboxVideo.removeAttribute('src');
     lightboxVideo.hidden = true;
     lightboxImg.hidden = false;
-    lightboxImg.src = item.src;
-    lightboxImg.alt = item.title;
+    lightboxImg.src = src;
+    lightboxImg.alt = altText || 'Project frame';
   }
+}
+
+function renderViewerReferences(item) {
+  const refs = Array.isArray(item.references) ? item.references.filter((r) => r && r.src) : [];
+  inspectorRefsGrid.innerHTML = '';
+  inspectorRefReset.hidden = true;
+
+  if (!refs.length) {
+    inspectorRefsSection.hidden = true;
+    return;
+  }
+
+  inspectorRefsSection.hidden = false;
+  refs.forEach((ref, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'inspector-ref-thumb';
+    btn.setAttribute('aria-label', `Preview reference ${ref.label || idx + 1}`);
+
+    const img = document.createElement('img');
+    img.src = ref.src;
+    img.alt = ref.label || `Reference ${idx + 1}`;
+    img.loading = 'lazy';
+    btn.appendChild(img);
+
+    if (ref.label) {
+      const lbl = document.createElement('span');
+      lbl.className = 'inspector-ref-label';
+      lbl.textContent = ref.label;
+      btn.appendChild(lbl);
+    }
+
+    btn.addEventListener('click', () => {
+      inspectorRefsGrid.querySelectorAll('.inspector-ref-thumb').forEach((el) => el.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      inspectorRefReset.hidden = false;
+      showViewerMedia(ref.src, null, ref.label || item.title);
+    });
+
+    inspectorRefsGrid.appendChild(btn);
+  });
+}
+
+function renderViewerItem(item) {
+  if (!item) return;
+
+  showViewerMedia(item.src, item.video, item.title);
 
   inspectorTitle.textContent = item.title;
   inspectorPromptText.textContent = item.prompt;
@@ -1575,7 +1752,15 @@ function renderViewerItem(item) {
   detailModel.textContent = item.model;
   detailResolution.textContent = item.resolution || '2K';
   detailSize.textContent = item.size || '2048 \u00d7 1152';
-  detailProject.textContent = item.project || 'Standalone Shot';
+  detailProject.textContent = item.project || 'Social Cut';
+
+  if (item.reach) {
+    detailReach.textContent = item.reach;
+    detailReachRow.hidden = false;
+  } else {
+    detailReach.textContent = '';
+    detailReachRow.hidden = true;
+  }
 
   if (item.note) {
     inspectorNoteText.textContent = item.note;
@@ -1585,17 +1770,26 @@ function renderViewerItem(item) {
     inspectorNoteText.hidden = true;
   }
 
-  // Context-aware left bottom dock button: Open project (from Shots) vs Copy prompt (inside Case)
-  const canOpenProject = state.viewerOrigin === 'shots' && Boolean(item.projectId);
-  inspectorSecondaryLeft.dataset.action = canOpenProject ? 'open-project' : 'copy-prompt';
-  inspectorSecondaryLeft.textContent = canOpenProject ? 'Open project' : 'Copy prompt';
+  renderViewerReferences(item);
+
+  // Context-aware left bottom dock button: Open post / Open project (from Social) vs Copy prompt (inside Case)
+  if (state.viewerOrigin === 'social' && item.postUrl) {
+    inspectorSecondaryLeft.dataset.action = 'open-post';
+    inspectorSecondaryLeft.textContent = 'Open post \u2197';
+  } else if (state.viewerOrigin === 'social' && item.projectId) {
+    inspectorSecondaryLeft.dataset.action = 'open-project';
+    inspectorSecondaryLeft.textContent = 'Open project';
+  } else {
+    inspectorSecondaryLeft.dataset.action = 'copy-prompt';
+    inspectorSecondaryLeft.textContent = 'Copy prompt';
+  }
   inspectorSecondaryLeft.classList.remove('is-copied');
 
   inspectorCopyLink.textContent = 'Copy link';
   inspectorCopyLink.classList.remove('is-copied');
 }
 
-function openViewer(item, origin = 'shots') {
+function openViewer(item, origin = 'social') {
   if (!item) return;
   state.viewerItem = item;
   state.viewerOrigin = origin;
@@ -1798,10 +1992,20 @@ function bindEvents() {
     }
   });
 
+  inspectorRefReset.addEventListener('click', () => {
+    const item = state.viewerItem;
+    if (!item) return;
+    inspectorRefsGrid.querySelectorAll('.inspector-ref-thumb').forEach((el) => el.classList.remove('is-active'));
+    inspectorRefReset.hidden = true;
+    showViewerMedia(item.src, item.video, item.title);
+  });
+
   inspectorSecondaryLeft.addEventListener('click', () => {
     const item = state.viewerItem;
     if (!item) return;
-    if (inspectorSecondaryLeft.dataset.action === 'open-project' && item.projectId) {
+    if (inspectorSecondaryLeft.dataset.action === 'open-post' && item.postUrl) {
+      window.open(item.postUrl, '_blank', 'noopener,noreferrer');
+    } else if (inspectorSecondaryLeft.dataset.action === 'open-project' && item.projectId) {
       closeViewer();
       openCase(item.projectId);
     } else if (item.prompt) {
@@ -1872,7 +2076,7 @@ function boot() {
   initHeroReel();
   renderFilters();
   renderWorksGrid();
-  renderShotsGrid();
+  renderSocialGrid();
   renderRecognition();
   setShowcaseMode('projects');
   bindEvents();

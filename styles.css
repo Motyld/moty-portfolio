@@ -23,7 +23,8 @@
   --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
-  --container-max: 1320px;
+  --gutter: clamp(20px, 3vw, 48px);
+  --container-max: 2400px;
 }
 
 /* Dark Theme: CINEMA OBSIDIAN (Cool-neutral dark cinema, zero brown cast) */
@@ -128,7 +129,7 @@ video {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 40px;
+  padding-inline: var(--gutter);
 }
 
 /* ============================================================================
@@ -154,7 +155,7 @@ video {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 22px 40px 26px;
+  padding: 22px var(--gutter) 26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -250,7 +251,7 @@ body.is-case-open .home-stage {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 96px 0 56px;
+  padding: 92px 0 42px;
   overflow: hidden;
 }
 
@@ -261,14 +262,14 @@ body.is-case-open .home-stage {
 
 .hero-header {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.75fr);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr);
   align-items: end;
   gap: 40px;
-  margin-bottom: 34px;
+  margin-bottom: clamp(22px, 2.5vh, 36px);
 }
 
 .hero-headline {
-  font-size: clamp(42px, 5.2vw, 76px);
+  font-size: clamp(44px, 5.2vw, 88px);
   font-weight: 500;
   line-height: 0.96;
   letter-spacing: -0.04em;
@@ -285,15 +286,15 @@ body.is-case-open .home-stage {
 }
 
 .hero-subline {
-  font-size: clamp(15px, 1.25vw, 18px);
+  font-size: clamp(15px, 1.15vw, 18px);
   line-height: 1.5;
   color: var(--ink-secondary);
-  max-width: 34ch;
-  padding-bottom: 5px;
+  max-width: 40ch;
+  padding-bottom: 6px;
   justify-self: end;
 }
 
-/* Live Widescreen Showreel Frame */
+/* Live Widescreen Showreel Frame (Full-Width Cinema Viewport) */
 .hero-reel {
   display: flex;
   flex-direction: column;
@@ -303,8 +304,7 @@ body.is-case-open .home-stage {
 .hero-reel-viewport {
   position: relative;
   width: 100%;
-  aspect-ratio: 21 / 9;
-  max-height: min(56vh, 560px);
+  height: clamp(380px, 56vh, 660px);
   border-radius: 16px;
   overflow: hidden;
   background-color: var(--bg-surface);
@@ -555,7 +555,7 @@ body.is-case-open .home-stage {
 .works-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 44px 28px;
+  gap: clamp(32px, 3vw, 48px) clamp(16px, 1.8vw, 28px);
 }
 
 .work-card {
@@ -649,22 +649,28 @@ body.is-case-open .home-stage {
   color: var(--ink-secondary);
 }
 
-/* Shots Gallery (Higgsfield Shots / Koldo Image Grid) */
-.shots-grid {
+/* Social Works Grid (Full-Width 3-col on 1440px, 4-col on 1800px+) */
+.social-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px 22px;
+  gap: clamp(24px, 2.4vw, 36px) clamp(16px, 1.6vw, 24px);
 }
 
-.shot-card {
+@media (min-width: 1800px) {
+  .social-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.social-card {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 12px;
   cursor: pointer;
   animation: cardReveal 0.42s var(--ease-cinema) both;
 }
 
-.shot-media {
+.social-media {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -673,7 +679,8 @@ body.is-case-open .home-stage {
   background-color: var(--bg-surface);
 }
 
-.shot-media .frame-main-img {
+.social-media .frame-main-img,
+.social-media .social-preview-video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -681,72 +688,123 @@ body.is-case-open .home-stage {
   transition: transform 0.6s var(--ease-cinema);
 }
 
-.shot-card:hover .shot-media .frame-main-img,
-.shot-card:focus-visible .shot-media .frame-main-img {
+.social-card:hover .social-media .frame-main-img,
+.social-card:focus-visible .social-media .frame-main-img {
   transform: scale(1.024);
 }
 
-.shot-card:hover .frame-teaser,
-.shot-card:focus-visible .frame-teaser {
+.social-card:hover .frame-teaser,
+.social-card:focus-visible .frame-teaser {
   opacity: 1;
 }
 
-.shot-card:hover .frame-teaser-copy,
-.shot-card:focus-visible .frame-teaser-copy {
+.social-card:hover .frame-teaser-copy,
+.social-card:focus-visible .frame-teaser-copy {
   opacity: 1;
   transform: translateY(0);
 }
 
-.shot-media .frame-teaser-copy {
+.social-media .frame-teaser-copy {
   padding: 14px 16px;
   gap: 3px;
 }
 
-.shot-media .frame-teaser-prompt {
+.social-media .frame-teaser-prompt {
   font-size: 12px;
   line-height: 1.42;
 }
 
-.shot-info {
+.social-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 2px;
+}
+
+.social-title-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 2px;
 }
 
-.shot-title {
-  font-size: 15px;
+.social-title {
+  font-size: 16px;
   font-weight: 500;
   letter-spacing: -0.015em;
   color: var(--ink-primary);
   transition: color 0.25s ease;
 }
 
-.shot-card:hover .shot-title {
+.social-card:hover .social-title {
   color: var(--accent-signal);
 }
 
-.shot-model {
-  font-size: 12px;
+.social-ext-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1;
   color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding: 2px 4px;
+  transition: color 0.2s ease, transform 0.25s var(--ease-cinema);
+}
+
+.social-ext-link:hover {
+  color: var(--accent-signal);
+  transform: translate(2px, -2px);
+}
+
+.social-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+.social-platform {
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.social-views {
+  color: var(--accent-signal);
+  font-weight: 600;
+}
+
+.social-likes,
+.social-duration {
+  color: var(--ink-muted);
+}
+
+/* Full-Width Asymmetric Editorial Split (Clients & What I do) */
+.editorial-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 4fr) minmax(0, 8fr);
+  gap: clamp(28px, 4vw, 72px);
+  align-items: start;
+}
+
+.editorial-split-lead .section-heading {
+  max-width: 18ch;
 }
 
 /* ============================================================================
    SECTION 3: SELECTED CLIENTS & RECOGNITION (Pure Typography, Zero Borders)
    ============================================================================ */
 .recognition-section {
-  padding: 20px 0 88px;
+  padding: 28px 0 96px;
 }
 
 .recognition-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-top: 16px;
 }
 
 .recognition-row {
@@ -765,7 +823,7 @@ body.is-case-open .home-stage {
 }
 
 .recognition-name {
-  font-size: clamp(17px, 1.5vw, 21px);
+  font-size: clamp(17px, 1.35vw, 21px);
   font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--ink-primary);
@@ -787,7 +845,7 @@ body.is-case-open .home-stage {
    SECTION 4: WHAT I DO (Soft surface + terracotta 01 / 02 / 03 numbers)
    ============================================================================ */
 .craft-section {
-  padding: 96px 0;
+  padding: 104px 0;
   background-color: var(--bg-surface);
   transition: background-color 0.35s ease;
 }
@@ -795,8 +853,7 @@ body.is-case-open .home-stage {
 .craft-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 44px;
-  margin-top: 12px;
+  gap: clamp(28px, 3vw, 48px);
 }
 
 .craft-col {
@@ -838,7 +895,7 @@ body.is-case-open .home-stage {
 
 .contact-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 40px 64px;
   margin-bottom: 108px;
@@ -998,9 +1055,9 @@ body.is-case-open .home-stage {
 
 .case-container {
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 40px;
+  padding-inline: var(--gutter);
 }
 
 .case-top-bar {
@@ -1033,25 +1090,35 @@ body.is-case-open .home-stage {
   color: var(--ink-muted);
 }
 
-.case-header {
-  margin-bottom: 48px;
+.case-header-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr);
+  gap: 36px clamp(36px, 5vw, 96px);
+  align-items: end;
+  margin-bottom: clamp(40px, 4.5vw, 64px);
+}
+
+.case-header-main {
+  display: flex;
+  flex-direction: column;
 }
 
 .case-title {
-  font-size: clamp(36px, 5vw, 68px);
+  font-size: clamp(38px, 5.2vw, 80px);
   font-weight: 600;
-  line-height: 1.02;
+  line-height: 1.01;
   letter-spacing: -0.04em;
   color: var(--ink-primary);
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .case-lead {
-  font-size: clamp(22px, 2.4vw, 34px);
+  font-size: clamp(20px, 2.1vw, 32px);
   font-weight: 500;
-  line-height: 1.18;
+  line-height: 1.2;
   letter-spacing: -0.025em;
-  max-width: 34ch;
+  max-width: 36ch;
+  margin-bottom: 28px;
 }
 
 .case-lead-muted {
@@ -1064,27 +1131,20 @@ body.is-case-open .home-stage {
   color: var(--ink-primary);
 }
 
-.case-info-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 48px;
-  margin-bottom: 56px;
-}
-
 .case-meta-heading {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-signal);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .case-description {
   font-size: 16px;
   line-height: 1.66;
   color: var(--ink-secondary);
-  max-width: 48ch;
+  max-width: 54ch;
 }
 
 .case-meta-list {
@@ -1117,6 +1177,11 @@ body.is-case-open .home-stage {
   font-weight: 500;
   line-height: 1.42;
   color: var(--ink-primary);
+}
+
+.case-meta-reach {
+  color: var(--accent-signal) !important;
+  font-weight: 600 !important;
 }
 
 /* Model Stack chips (Soft surface, zero borders, zero middle dots) */
@@ -1224,15 +1289,80 @@ body.is-case-open .home-stage {
   text-overflow: ellipsis;
 }
 
-/* Large Clean Cinema Stills / Video (Pure at rest, Hover Progressive Blur + Teaser) */
-.case-gallery {
+/* Full-Width Hero Film/Frame & Modular Workflow Chapters (01 / 02 / 03) */
+.case-hero-media {
+  margin-bottom: clamp(56px, 6vw, 92px);
+}
+
+.case-chapters {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  margin-bottom: 72px;
+  gap: clamp(56px, 6vw, 92px);
+  margin-bottom: clamp(64px, 6.5vw, 96px);
+}
+
+.case-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.case-chapter-head {
+  display: grid;
+  grid-template-columns: minmax(240px, 4fr) minmax(0, 8fr);
+  gap: 14px clamp(28px, 4vw, 64px);
+  align-items: baseline;
+}
+
+.case-chapter-title-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.case-chapter-num {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--accent-signal);
+}
+
+.case-chapter-title {
+  font-size: clamp(19px, 1.6vw, 24px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.case-chapter-note {
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+  max-width: 62ch;
+}
+
+.case-chapter-media {
+  display: grid;
+  gap: clamp(14px, 1.5vw, 24px);
+}
+
+.case-chapter-media.is-full {
+  grid-template-columns: 1fr;
+}
+
+.case-chapter-media.is-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.case-video-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .case-video-wrap {
+  position: relative;
   width: 100%;
   border-radius: 16px;
   overflow: hidden;
@@ -1243,6 +1373,27 @@ body.is-case-open .home-stage {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
+}
+
+.case-video-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 2px;
+}
+
+.case-video-inspect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  transition: color 0.2s ease;
+}
+
+.case-video-inspect-btn:hover {
+  color: var(--accent-signal);
 }
 
 .case-frame-btn {
@@ -1826,6 +1977,10 @@ body.is-case-open .home-stage {
   user-select: text;
 }
 
+.spec-reach-val {
+  color: var(--accent-signal) !important;
+}
+
 .inspector-note-text {
   font-size: 12.5px;
   font-style: italic;
@@ -1833,6 +1988,50 @@ body.is-case-open .home-stage {
   color: #8D887F;
   padding-top: 4px;
   user-select: text;
+}
+
+/* 03 REFERENCES (Optional visual references strip inside Shot Inspector) */
+.inspector-refs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.inspector-ref-thumb {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  padding: 0;
+  color: #9E9990;
+  transition: color 0.2s ease, transform 0.22s var(--ease-cinema);
+}
+
+.inspector-ref-thumb img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  background-color: rgba(243, 240, 234, 0.05);
+  transition: box-shadow 0.2s ease;
+}
+
+.inspector-ref-thumb:hover {
+  color: #F3F0EA;
+  transform: translateY(-1px);
+}
+
+.inspector-ref-thumb.is-active img {
+  box-shadow: 0 0 0 2px var(--accent-signal);
+}
+
+.inspector-ref-label {
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Bottom Action Dock (Pinned to bottom via margin-top: auto) */
@@ -1898,6 +2097,23 @@ body.is-case-open .home-stage {
 /* ============================================================================
    RESPONSIVE (Tablet & Mobile 390x844)
    ============================================================================ */
+@media (max-width: 1199px) {
+  .social-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .editorial-split,
+  .case-header-grid,
+  .case-chapter-head {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .editorial-split-lead .section-heading {
+    max-width: 24ch;
+  }
+}
+
 @media (max-width: 960px) {
   .hero-header {
     grid-template-columns: 1fr;
@@ -1910,11 +2126,8 @@ body.is-case-open .home-stage {
   }
 
   .hero-reel-viewport {
+    height: auto;
     aspect-ratio: 16 / 9;
-  }
-
-  .shots-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .craft-grid {
@@ -1930,11 +2143,6 @@ body.is-case-open .home-stage {
 
   .contact-icons {
     justify-content: flex-start;
-  }
-
-  .case-info-grid {
-    grid-template-columns: 1fr;
-    gap: 32px;
   }
 
   .lightbox-shell {
@@ -2048,9 +2256,10 @@ body.is-case-open .home-stage {
   }
 
   .works-grid,
-  .shots-grid {
+  .social-grid,
+  .case-chapter-media.is-pair {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 24px;
   }
 
   .recognition-section {

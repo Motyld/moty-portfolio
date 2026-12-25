@@ -118,7 +118,7 @@
         </div>
       </section>
 
-      <!-- SECTION 2: SELECTED WORKS (Projects & Shots) -->
+      <!-- SECTION 2: SELECTED WORKS (Projects & Social) -->
       <section class="works-section" id="works" aria-labelledby="works-heading">
         <div class="container">
           <div class="section-head">
@@ -132,9 +132,9 @@
                 <span>Projects</span>
                 <span class="tab-count" id="count-projects">4</span>
               </button>
-              <button type="button" class="showcase-tab" id="tab-shots" role="tab" aria-selected="false" data-mode="shots">
-                <span>Shots</span>
-                <span class="tab-count" id="count-shots">8</span>
+              <button type="button" class="showcase-tab" id="tab-social" role="tab" aria-selected="false" data-mode="social">
+                <span>Social</span>
+                <span class="tab-count" id="count-social">4</span>
               </button>
             </div>
           </div>
@@ -144,49 +144,53 @@
           </div>
 
           <div class="works-grid" id="works-grid"></div>
-          <div class="shots-grid" id="shots-grid" hidden></div>
+          <div class="social-grid" id="social-grid" hidden></div>
         </div>
       </section>
 
       <!-- SECTION 3: SELECTED CLIENTS & RECOGNITION -->
       <section class="recognition-section" id="recognition" aria-labelledby="recognition-heading">
         <div class="container">
-          <p class="section-kicker" id="recognition-heading">Selected Clients &amp; Recognition</p>
-          <div class="recognition-list" id="recognition-list"></div>
+          <div class="editorial-split">
+            <div class="editorial-split-lead">
+              <p class="section-kicker" id="recognition-heading">Selected Clients &amp; Recognition</p>
+            </div>
+            <div class="recognition-list" id="recognition-list"></div>
+          </div>
         </div>
       </section>
 
       <!-- SECTION 4: WHAT I DO -->
       <section class="craft-section" id="what-i-do" aria-labelledby="craft-heading">
         <div class="container">
-          <div class="section-head">
-            <div class="section-title-group">
+          <div class="editorial-split editorial-split-craft">
+            <div class="editorial-split-lead">
               <p class="section-kicker">What I do</p>
               <h2 class="section-heading" id="craft-heading">Directed frame by frame, never left to chance</h2>
             </div>
-          </div>
 
-          <div class="craft-grid">
-            <div class="craft-col">
-              <span class="craft-num">01</span>
-              <h3 class="craft-label">Formats</h3>
-              <p class="craft-copy">
-                AI commercials, brand films, music videos and visualizers, teasers and trailers, visual storytelling.
-              </p>
-            </div>
-            <div class="craft-col">
-              <span class="craft-num">02</span>
-              <h3 class="craft-label">Direction &amp; Craft</h3>
-              <p class="craft-copy">
-                Concept, visual direction, AI generation, 3D lookdev, editing and pacing.
-              </p>
-            </div>
-            <div class="craft-col">
-              <span class="craft-num">03</span>
-              <h3 class="craft-label">Tools</h3>
-              <p class="craft-copy">
-                Premiere Pro, After Effects, Blender, Higgsfield.
-              </p>
+            <div class="craft-grid">
+              <div class="craft-col">
+                <span class="craft-num">01</span>
+                <h3 class="craft-label">Formats</h3>
+                <p class="craft-copy">
+                  AI commercials, brand films, music videos and visualizers, teasers and trailers, visual storytelling.
+                </p>
+              </div>
+              <div class="craft-col">
+                <span class="craft-num">02</span>
+                <h3 class="craft-label">Direction &amp; Craft</h3>
+                <p class="craft-copy">
+                  Concept, visual direction, AI generation, 3D lookdev, editing and pacing.
+                </p>
+              </div>
+              <div class="craft-col">
+                <span class="craft-num">03</span>
+                <h3 class="craft-label">Tools</h3>
+                <p class="craft-copy">
+                  Premiere Pro, After Effects, Blender, Higgsfield.
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -273,20 +277,24 @@
           <span class="case-counter" id="case-counter">01 / 04</span>
         </div>
 
-        <header class="case-header">
-          <h1 class="case-title" id="case-title">The Other Side of the Glass</h1>
-          <p class="case-lead">
-            <span class="case-lead-muted" id="case-lead-muted"></span>
-            <span class="case-lead-strong" id="case-lead-strong"></span>
-          </p>
-        </header>
-
-        <div class="case-info-grid">
-          <div class="case-note-col">
-            <h2 class="case-meta-heading">Director note</h2>
-            <p class="case-description" id="case-description"></p>
+        <header class="case-header-grid">
+          <div class="case-header-main">
+            <h1 class="case-title" id="case-title">The Other Side of the Glass</h1>
+            <p class="case-lead">
+              <span class="case-lead-muted" id="case-lead-muted"></span>
+              <span class="case-lead-strong" id="case-lead-strong"></span>
+            </p>
+            <div class="case-note-col">
+              <h2 class="case-meta-heading">Director note</h2>
+              <p class="case-description" id="case-description"></p>
+            </div>
           </div>
+
           <dl class="case-meta-list">
+            <div class="case-meta-item">
+              <dt>Client / Context</dt>
+              <dd id="case-meta-client"></dd>
+            </div>
             <div class="case-meta-item">
               <dt>Year</dt>
               <dd id="case-meta-year">2026</dd>
@@ -296,26 +304,29 @@
               <dd id="case-meta-duration">0:48</dd>
             </div>
             <div class="case-meta-item">
-              <dt>Client / Context</dt>
-              <dd id="case-meta-client"></dd>
-            </div>
-            <div class="case-meta-item">
               <dt>Format</dt>
               <dd id="case-meta-format"></dd>
+            </div>
+            <div class="case-meta-item case-meta-wide" id="case-meta-reach-row" hidden>
+              <dt>Reach</dt>
+              <dd class="case-meta-reach" id="case-meta-reach"></dd>
             </div>
             <div class="case-meta-item case-meta-wide">
               <dt>Role</dt>
               <dd id="case-meta-role"></dd>
             </div>
             <div class="case-meta-item case-meta-wide">
-              <dt>Model Stack</dt>
+              <dt>Pipeline / Stack</dt>
               <dd class="model-stack" id="case-model-stack"></dd>
             </div>
           </dl>
-        </div>
+        </header>
 
-        <!-- Clean Large Rounded Cinema Video / Stills (Pure at rest, Progressive Blur + Prompt Teaser on hover) -->
-        <div class="case-gallery" id="case-gallery"></div>
+        <!-- Full-Width Final Film / Hero Media Block -->
+        <div class="case-hero-media" id="case-hero-media"></div>
+
+        <!-- Modular Workflow Chapters (01 / 02 / 03, Full-Width & 50/50 Pairs) -->
+        <div class="case-chapters" id="case-gallery"></div>
 
         <!-- Case Study Footer Actions (Balanced Two-Button Editorial Navigation) -->
         <footer class="case-footer">
@@ -447,11 +458,27 @@
                     <dt>Project</dt>
                     <dd id="detail-project">The Other Side of the Glass</dd>
                   </div>
+                  <div class="spec-row" id="detail-reach-row" hidden>
+                    <dt>Reach</dt>
+                    <dd class="spec-reach-val" id="detail-reach"></dd>
+                  </div>
                 </dl>
               </div>
 
               <!-- Optional Director Note -->
               <p class="inspector-note-text" id="inspector-note-text" hidden></p>
+            </section>
+
+            <!-- 03 REFERENCES (Optional start frames / visual references, hidden when empty) -->
+            <section class="inspector-rubric" id="inspector-refs-section" aria-label="References" hidden>
+              <div class="inspector-section-head">
+                <span class="inspector-rubric-label">
+                  <span class="rubric-num">03</span>
+                  <span class="rubric-name">References</span>
+                </span>
+                <button type="button" class="inspector-copy-btn" id="inspector-ref-reset" hidden>Main frame</button>
+              </div>
+              <div class="inspector-refs-grid" id="inspector-refs-grid"></div>
             </section>
           </div>
 
