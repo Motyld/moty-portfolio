@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0A0A0B">
+  <meta name="color-scheme" content="dark">
   <title>MOTY / AI Film &amp; Visual Director</title>
   <meta name="description" content="MOTY (@dirtymoty). AI Film &amp; Visual Director crafting AI commercials, brand films, music videos, visualizers and 3D direction.">
   <link rel="canonical" href="https://dirtymoty.com/">
@@ -12,19 +14,10 @@
   <meta property="og:description" content="AI commercials, brand films, music videos, visualizers and 3D direction.">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-  <script>
-    (function () {
-      try {
-        if (localStorage.getItem('moty-theme') === 'dark') {
-          document.documentElement.setAttribute('data-theme', 'dark');
-        }
-      } catch (e) {}
-    })();
-  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226e">
+  <link rel="stylesheet" href="styles.css?v=20261226f">
 </head>
 <body>
   <!-- Subtle Hover-Only Optical Chromatic Shift Filter (images stay 100% sharp at rest) -->
@@ -63,22 +56,6 @@
         <a href="#works" class="nav-item" data-scroll-to="works">Works</a>
         <a href="#what-i-do" class="nav-item" data-scroll-to="what-i-do">What I do</a>
         <a href="#contact" class="nav-item" data-scroll-to="contact">Contact</a>
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme" title="Switch theme">
-          <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-          <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2" />
-            <path d="M12 20v2" />
-            <path d="M4.93 4.93l1.41 1.41" />
-            <path d="M17.66 17.66l1.41 1.41" />
-            <path d="M2 12h2" />
-            <path d="M20 12h2" />
-            <path d="M6.34 17.66l-1.41 1.41" />
-            <path d="M19.07 4.93l-1.41 1.41" />
-          </svg>
-        </button>
       </nav>
     </div>
   </header>
@@ -86,29 +63,34 @@
   <!-- Main Editorial Flow Page -->
   <div class="home-shell" id="home-shell">
     <main class="home-stage" id="home-stage">
-      <!-- SECTION 1: HERO (Pure Cinema Showreel + Hero-only Reactive Dot-Matrix) -->
+      <!-- SECTION 1: HERO (Pure Cinema Showreel + 01 / Particle Showreel) -->
       <section class="hero-section" id="top" aria-label="Introduction">
-        <canvas id="dot-matrix-canvas" class="dot-matrix-canvas" aria-hidden="true"></canvas>
         <div class="container">
           <div class="hero-mobile-bar" aria-hidden="true">
             <span class="hero-mobile-role">AI Film &amp; Visual Director</span>
           </div>
 
-          <!-- Live Widescreen Showreel Frame (supports <video> dynamically when provided) -->
+          <!-- Live Widescreen Showreel Frame (01 / Particle Showreel) -->
           <div class="hero-reel" id="hero-reel" role="region" aria-label="Featured frames reel">
             <div class="hero-reel-viewport" id="hero-reel-viewport" tabindex="0" role="button" aria-label="Open featured project">
               <img class="reel-slide is-current" id="reel-img-a" src="assets/projects/ash-cover.jpg" alt="ASH &amp; YELLOW">
               <img class="reel-slide" id="reel-img-b" src="assets/projects/muse-p3-fire.jpg" alt="" aria-hidden="true">
-              <div class="hero-reel-scrim" aria-hidden="true"></div>
+              <canvas id="hero-particle-canvas" class="hero-particle-canvas" aria-hidden="true"></canvas>
+              <div class="hero-reel-top-fade" aria-hidden="true"></div>
+            </div>
+            <div class="hero-reel-bar">
               <div class="hero-reel-caption">
                 <div class="reel-caption-text">
                   <span class="reel-project-title" id="reel-caption-title">ASH &amp; YELLOW</span>
                   <span class="reel-project-meta" id="reel-caption-meta">Higgsfield RUN:TIME Sakuga, 2026</span>
                 </div>
-                <span class="reel-open-label">Open case &#8599;</span>
+                <div class="reel-caption-right">
+                  <span class="reel-counter" id="reel-caption-counter">01 / 05</span>
+                  <button type="button" class="reel-open-label" id="reel-open-btn">Open case &#8599;</button>
+                </div>
               </div>
+              <div class="hero-reel-indicators" id="hero-reel-indicators" role="tablist" aria-label="Reel frames"></div>
             </div>
-            <div class="hero-reel-indicators" id="hero-reel-indicators" role="tablist" aria-label="Reel frames"></div>
           </div>
         </div>
       </section>
@@ -394,6 +376,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261226e"></script>
+  <script type="module" src="js/app.js?v=20261226f"></script>
 </body>
 </html>
