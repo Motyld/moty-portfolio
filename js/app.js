@@ -1,4 +1,4 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226d';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226e';
 
 // ============================================================================
 // DOM References
@@ -68,7 +68,6 @@ const inspectorRefsGrid = document.getElementById('inspector-refs-grid');
 const inspectorRefReset = document.getElementById('inspector-ref-reset');
 const inspectorOpenProject = document.getElementById('inspector-open-project');
 const inspectorExtLinks = document.getElementById('inspector-ext-links');
-const inspectorCopyLink = document.getElementById('inspector-copy-link');
 
 const copyButtons = Array.from(document.querySelectorAll('.copy-btn'));
 
@@ -977,7 +976,7 @@ const smoothScroll = new SmoothWheelController(
 // ============================================================================
 // Clipboard Helper (Instant terracotta 'Copied' feedback)
 // ============================================================================
-async function copyText(text, btn, defaultLabel = 'Copy') {
+async function copyText(text, btn, defaultLabel = 'Copy', copiedLabel = 'Copied') {
   let ok = false;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1006,7 +1005,7 @@ async function copyText(text, btn, defaultLabel = 'Copy') {
 
   if (ok) {
     const labelEl = btn.querySelector('span:last-child') || btn;
-    labelEl.textContent = 'Copied';
+    labelEl.textContent = copiedLabel;
     btn.classList.add('is-copied');
     clearTimeout(btn._copyTimer);
     btn._copyTimer = setTimeout(() => {
@@ -1609,6 +1608,29 @@ function openCase(projectId, opts = {}) {
   }
 }
 
+function getLayoutTop(el) {
+  let y = 0;
+  let cur = el;
+  while (cur) {
+    y += cur.offsetTop;
+    cur = cur.offsetParent;
+  }
+  return y;
+}
+
+function computeSectionScrollTop(target) {
+  const headerEl = document.getElementById('site-header');
+  const headerHeight = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 76;
+  const sectionTop = getLayoutTop(target);
+  const kicker = target.querySelector('.section-kicker');
+  let scrollTop = Math.max(0, Math.round(sectionTop - headerHeight - 16));
+  if (kicker) {
+    const maxTopForKicker = Math.max(0, Math.round(getLayoutTop(kicker) - headerHeight - 16));
+    scrollTop = Math.min(scrollTop, maxTopForKicker);
+  }
+  return scrollTop;
+}
+
 function closeCase(opts = {}) {
   const { syncHistory = true, scrollToId = null } = opts;
   if (!state.activeCaseId) return;
@@ -1640,13 +1662,11 @@ function closeCase(opts = {}) {
     }
   }
 
-  requestAnimationFrame(() => {
+  const applyReturnScroll = () => {
     if (scrollToId) {
       const target = document.getElementById(scrollToId);
       if (target) {
-        const headerEl = document.getElementById('site-header');
-        const headerOffset = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 76;
-        const targetTop = Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - headerOffset));
+        const targetTop = computeSectionScrollTop(target);
         clearNavLock();
         window.scrollTo(0, targetTop);
         setActiveNavLink(scrollToId);
@@ -1656,7 +1676,10 @@ function closeCase(opts = {}) {
       window.scrollTo(0, state.savedHomeScrollY);
       updateActiveNav();
     }
-  });
+  };
+
+  applyReturnScroll();
+  requestAnimationFrame(applyReturnScroll);
 }
 
 // ============================================================================
@@ -1772,7 +1795,7 @@ function renderViewerItem(item) {
   }
 
   inspectorPromptText.textContent = item.prompt;
-  inspectorCopyBtn.textContent = 'Copy';
+  inspectorCopyBtn.textContent = 'Copy prompt';
   inspectorCopyBtn.classList.remove('is-copied');
   syncPromptOverflow();
 
@@ -1805,9 +1828,6 @@ function renderViewerItem(item) {
   } else {
     inspectorExtLinks.hidden = true;
   }
-
-  inspectorCopyLink.textContent = 'Copy link';
-  inspectorCopyLink.classList.remove('is-copied');
 }
 
 function openViewer(item, origin = 'social') {
@@ -1850,9 +1870,7 @@ function clearNavLock() {
 function scrollToSection(sectionId) {
   const target = document.getElementById(sectionId);
   if (!target) return;
-  const headerEl = document.getElementById('site-header');
-  const headerOffset = headerEl ? Math.ceil(headerEl.getBoundingClientRect().height) : 76;
-  const top = target.getBoundingClientRect().top + window.scrollY - headerOffset;
+  const top = computeSectionScrollTop(target);
 
   clearNavLock();
   state.navLockId = sectionId;
@@ -1969,7 +1987,7 @@ function bindEvents() {
 
   inspectorCopyBtn.addEventListener('click', () => {
     if (state.viewerItem && state.viewerItem.prompt) {
-      copyText(state.viewerItem.prompt, inspectorCopyBtn, 'Copy');
+      copyText(state.viewerItem.prompt, inspectorCopyBtn, 'Copy prompt', 'Prompt copied');
     }
   });
 
@@ -1988,19 +2006,7 @@ function bindEvents() {
     openCase(item.projectId);
   });
 
-  inspectorCopyLink.addEventListener('click', () => {
-    const item = state.viewerItem;
-    const shareUrl =
-      item && item.projectId
-        ? `${window.location.origin}${window.location.pathname}#work/${item.projectId}`
-        : window.location.href;
-    copyText(shareUrl, inspectorCopyLink, 'Copy link');
-  });
-
   lightboxClose.addEventListener('click', closeViewer);
-  lightboxStage.addEventListener('click', (e) => {
-    if (e.target === lightboxStage || e.target === lightbox) closeViewer();
-  });
 
   copyButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
