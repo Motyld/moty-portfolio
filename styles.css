@@ -1607,7 +1607,7 @@ body.is-case-open .home-stage {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 40px var(--gutter) 44px;
+  padding: 28px var(--gutter) 28px;
 }
 
 .lightbox-cinema {
@@ -1617,7 +1617,7 @@ body.is-case-open .home-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .lightbox-media-frame {
@@ -1636,7 +1636,7 @@ body.is-case-open .home-stage {
   width: auto;
   height: auto;
   max-width: min(calc(100vw - 2 * var(--gutter)), var(--lightbox-natural-w, 1280px));
-  max-height: min(var(--lightbox-natural-h, 720px), calc(100svh - 250px));
+  max-height: min(var(--lightbox-natural-h, 720px), calc(100svh - 280px));
   border-radius: 0;
   object-fit: contain;
 }
@@ -1644,7 +1644,7 @@ body.is-case-open .home-stage {
 .lightbox-caption {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   width: var(--lightbox-caption-w, 100%);
   max-width: 100%;
 }
@@ -1774,8 +1774,8 @@ body.is-case-open .home-stage {
 .lightbox-refs {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 10px;
+  gap: 8px;
+  padding-top: 6px;
 }
 
 .lightbox-refs-head {

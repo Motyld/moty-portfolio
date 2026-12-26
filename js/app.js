@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226g';
-import { ParticleShowreel } from './particle-showreel.js?v=20261226g';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226h';
+import { ParticleShowreel } from './particle-showreel.js?v=20261226h';
 
 // ============================================================================
 // DOM References
@@ -1069,15 +1069,15 @@ function syncLightboxCaptionWidth() {
   }
 
   const rect = activeEl.getBoundingClientRect();
-  let targetW = Math.round(rect.width);
+  let targetW = rect.width;
 
   if (!targetW && natW && natH) {
     const mobile = window.innerWidth <= 960;
     const gutter = mobile ? 16 : Math.max(20, Math.min(48, window.innerWidth * 0.03));
     const maxW = Math.min(window.innerWidth - gutter * 2, natW);
-    const maxH = Math.min(window.innerHeight - (mobile ? 170 : 250), natH);
+    const maxH = Math.min(window.innerHeight - (mobile ? 170 : 280), natH);
     const scale = Math.min(maxW / natW, maxH / natH, 1);
-    targetW = Math.round(natW * scale);
+    targetW = natW * scale;
   }
 
   if (targetW > 0 && lightboxCaption) {
