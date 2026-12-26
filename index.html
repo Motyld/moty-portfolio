@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..700;1,9..40,300..500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261226f">
+  <link rel="stylesheet" href="styles.css?v=20261226g">
 </head>
 <body>
   <!-- Subtle Hover-Only Optical Chromatic Shift Filter (images stay 100% sharp at rest) -->
@@ -73,7 +73,7 @@
           <!-- Live Widescreen Showreel Frame (01 / Particle Showreel) -->
           <div class="hero-reel" id="hero-reel" role="region" aria-label="Featured frames reel">
             <div class="hero-reel-viewport" id="hero-reel-viewport" tabindex="0" role="button" aria-label="Open featured project">
-              <img class="reel-slide is-current" id="reel-img-a" src="assets/projects/ash-cover.jpg" alt="ASH &amp; YELLOW">
+              <img class="reel-slide is-current" id="reel-img-a" src="assets/projects/ash-start-knight.jpg" alt="ASH &amp; YELLOW">
               <img class="reel-slide" id="reel-img-b" src="assets/projects/muse-p3-fire.jpg" alt="" aria-hidden="true">
               <canvas id="hero-particle-canvas" class="hero-particle-canvas" aria-hidden="true"></canvas>
               <div class="hero-reel-top-fade" aria-hidden="true"></div>
@@ -338,13 +338,13 @@
           <img class="lightbox-img" id="lightbox-img" src="" alt="Project frame">
         </div>
 
-        <div class="lightbox-caption">
+        <div class="lightbox-caption" id="lightbox-caption">
           <div class="lightbox-meta-row">
             <h2 class="lightbox-title" id="inspector-title">Snow Globe Awakening</h2>
             <div class="lightbox-specs-line" id="inspector-specs-line"></div>
           </div>
 
-          <div class="lightbox-prompt-block">
+          <div class="lightbox-prompt-block" id="lightbox-prompt-block">
             <div class="prompt-clip-wrap" id="prompt-clip-wrap">
               <p class="inspector-prompt-text" id="inspector-prompt-text"></p>
             </div>
@@ -367,15 +367,22 @@
           <div class="lightbox-refs" id="inspector-refs-section" hidden>
             <div class="lightbox-refs-head">
               <span class="lightbox-refs-label">References</span>
-              <button type="button" class="lightbox-text-action" id="inspector-ref-reset" hidden>Main frame</button>
             </div>
-            <div class="inspector-refs-grid" id="inspector-refs-grid"></div>
+            <div class="lightbox-refs-row">
+              <div class="inspector-refs-grid" id="inspector-refs-grid"></div>
+              <div class="lightbox-ref-reset-slot" id="lightbox-ref-reset-slot">
+                <button type="button" class="lightbox-main-frame-btn" id="inspector-ref-reset" hidden>
+                  <span aria-hidden="true">&#8592;</span>
+                  <span>Main frame</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=20261226f"></script>
+  <script type="module" src="js/app.js?v=20261226g"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226f';
-import { ParticleShowreel } from './particle-showreel.js?v=20261226f';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226g';
+import { ParticleShowreel } from './particle-showreel.js?v=20261226g';
 
 // ============================================================================
 // DOM References
@@ -54,6 +54,8 @@ const lightbox = document.getElementById('lightbox');
 const lightboxClose = document.getElementById('lightbox-close');
 const lightboxStage = document.getElementById('lightbox-stage');
 const lightboxMediaFrame = document.getElementById('lightbox-media-frame');
+const lightboxCaption = document.getElementById('lightbox-caption');
+const lightboxPromptBlock = document.getElementById('lightbox-prompt-block');
 const lightboxImg = document.getElementById('lightbox-img');
 let lightboxVideo = null;
 const inspectorTitle = document.getElementById('inspector-title');
@@ -86,6 +88,7 @@ const state = {
   reelUsingA: true,
   reelTimer: null,
   viewerItem: null,
+  activeViewerMeta: null,
   viewerOrigin: 'social',
   promptExpanded: false,
   navLockId: null,
@@ -530,20 +533,34 @@ function normalizeLinks(item) {
   return [];
 }
 
+function parseSizeString(sizeStr) {
+  if (!sizeStr || typeof sizeStr !== 'string') return null;
+  const match = sizeStr.match(/(\d+)\s*[×xX]\s*(\d+)/);
+  if (!match) return null;
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (!width || !height) return null;
+  return { width, height };
+}
+
+function formatPixelSize(width, height) {
+  if (!width || !height) return '';
+  return `${width}\u00d7${height}`;
+}
+
 function buildSocialViewerItems() {
   return SOCIAL_WORKS.map((item) => ({
     src: item.src || getProjectFrameUrl(item.projectId, item.frameIndex || 0),
     video: item.video || null,
     title: item.title,
     model: item.model,
-    resolution: item.resolution || 'Full HD',
-    size: item.size || '1080 \u00d7 1920',
+    size: item.size || '720\u00d71280',
     project: item.projectTitle || '2D Anime Shorts',
     projectId: item.projectId || null,
     links: normalizeLinks(item),
     reach: item.reach || item.views || '',
     note: item.note || '',
-    prompt: item.prompt,
+    prompt: item.prompt || '',
     references: item.references || []
   }));
 }
@@ -568,13 +585,15 @@ function createHoverTeaserEl(src, model, prompt) {
   const modelEl = document.createElement('span');
   modelEl.className = 'frame-teaser-model';
   modelEl.textContent = model;
-
-  const promptEl = document.createElement('p');
-  promptEl.className = 'frame-teaser-prompt';
-  promptEl.textContent = prompt;
-
   copy.appendChild(modelEl);
-  copy.appendChild(promptEl);
+
+  if (prompt && String(prompt).trim()) {
+    const promptEl = document.createElement('p');
+    promptEl.className = 'frame-teaser-prompt';
+    promptEl.textContent = prompt;
+    copy.appendChild(promptEl);
+  }
+
   teaser.appendChild(blurImg);
   teaser.appendChild(scrim);
   teaser.appendChild(copy);
@@ -680,28 +699,39 @@ function resolveCaseMediaItem(project, frames, spec = {}) {
   const frameIdx = typeof spec.frameIndex === 'number' ? spec.frameIndex : 0;
   const baseNote = (project.frameNotes && project.frameNotes[frameIdx]) || {};
   const src = spec.src || frames[frameIdx] || frames[0] || '';
+  const resolvedPrompt =
+    spec.prompt !== undefined
+      ? spec.prompt
+      : baseNote.prompt !== undefined
+        ? baseNote.prompt
+        : '';
   return {
     src,
     video: spec.video || baseNote.video || null,
     contain: Boolean(spec.contain || baseNote.contain),
     title: spec.title || baseNote.title || `${project.title} Frame ${String(frameIdx + 1).padStart(2, '0')}`,
     model: spec.model || baseNote.model || (project.models ? project.models.join(', ') : project.pipeline),
-    resolution: spec.resolution || baseNote.resolution || 'HD',
-    size: spec.size || baseNote.size || '1280 \u00d7 720',
+    size: spec.size || baseNote.size || '1280\u00d7720',
     project: project.title,
     projectId: project.id,
     links: normalizeLinks(spec.links ? spec : baseNote.links ? baseNote : project),
     reach: spec.reach || baseNote.reach || '',
     note: spec.note || baseNote.note || '',
-    prompt: spec.prompt || baseNote.prompt || project.description,
+    prompt: resolvedPrompt || '',
     references: spec.references || baseNote.references || []
   };
 }
 
 function createCaseMediaNode(item, { eager = false } = {}) {
+  const parsedSize = parseSizeString(item.size);
+
   if (item.video) {
     const card = document.createElement('div');
     card.className = 'case-video-card';
+    if (parsedSize) {
+      card.style.setProperty('--media-natural-w', `${parsedSize.width}px`);
+      card.style.setProperty('--media-natural-h', `${parsedSize.height}px`);
+    }
 
     const wrap = document.createElement('div');
     wrap.className = 'case-video-wrap';
@@ -713,6 +743,16 @@ function createCaseMediaNode(item, { eager = false } = {}) {
     vid.controls = true;
     vid.playsInline = true;
     vid.preload = 'metadata';
+    if (parsedSize) {
+      vid.style.aspectRatio = `${parsedSize.width} / ${parsedSize.height}`;
+    }
+    vid.addEventListener('loadedmetadata', () => {
+      if (vid.videoWidth && vid.videoHeight) {
+        card.style.setProperty('--media-natural-w', `${vid.videoWidth}px`);
+        card.style.setProperty('--media-natural-h', `${vid.videoHeight}px`);
+        vid.style.aspectRatio = `${vid.videoWidth} / ${vid.videoHeight}`;
+      }
+    });
     wrap.appendChild(vid);
 
     const bar = document.createElement('div');
@@ -736,12 +776,20 @@ function createCaseMediaNode(item, { eager = false } = {}) {
   btn.type = 'button';
   btn.className = 'case-frame-btn';
   btn.setAttribute('aria-label', `Inspect frame: ${item.title}`);
+  if (parsedSize) {
+    btn.style.setProperty('--media-natural-w', `${parsedSize.width}px`);
+  }
 
   const img = document.createElement('img');
   img.className = 'frame-main-img';
   img.src = item.src;
   img.alt = item.title;
   img.loading = eager ? 'eager' : 'lazy';
+  img.addEventListener('load', () => {
+    if (img.naturalWidth) {
+      btn.style.setProperty('--media-natural-w', `${img.naturalWidth}px`);
+    }
+  });
 
   btn.appendChild(img);
   btn.appendChild(createHoverTeaserEl(item.src, item.model, item.prompt));
@@ -791,11 +839,16 @@ function populateCase(project) {
 
   // 1. Full-Width Hero Film / Frame
   caseHeroMedia.innerHTML = '';
-  const heroItem = resolveCaseMediaItem(project, frames, {
-    frameIndex: typeof project.heroFrameIndex === 'number' ? project.heroFrameIndex : 0,
-    video: project.video || null
-  });
-  caseHeroMedia.appendChild(createCaseMediaNode(heroItem, { eager: true }));
+  if (project.hideHeroMedia) {
+    caseHeroMedia.hidden = true;
+  } else {
+    caseHeroMedia.hidden = false;
+    const heroItem = resolveCaseMediaItem(project, frames, {
+      frameIndex: typeof project.heroFrameIndex === 'number' ? project.heroFrameIndex : 0,
+      video: project.video || null
+    });
+    caseHeroMedia.appendChild(createCaseMediaNode(heroItem, { eager: true }));
+  }
 
   // 2. Modular Workflow Chapters (01 / 02 / 03, Full-Width & 50/50 Pairs)
   caseGallery.innerHTML = '';
@@ -842,6 +895,17 @@ function populateCase(project) {
 
     section.appendChild(head);
     section.appendChild(mediaGrid);
+
+    if (Array.isArray(chapter.pairItems) && chapter.pairItems.length) {
+      const pairGrid = document.createElement('div');
+      pairGrid.className = 'case-chapter-media is-pair';
+      chapter.pairItems.forEach((spec) => {
+        const mediaItem = resolveCaseMediaItem(project, frames, spec);
+        pairGrid.appendChild(createCaseMediaNode(mediaItem));
+      });
+      section.appendChild(pairGrid);
+    }
+
     caseGallery.appendChild(section);
   });
 }
@@ -977,7 +1041,62 @@ function unmountLightboxVideo() {
   lightboxVideo = null;
 }
 
-function showViewerMedia(src, videoUrl, altText) {
+function syncLightboxCaptionWidth() {
+  if (!lightbox.classList.contains('is-open') && !state.activeViewerMeta) return;
+  const activeEl = lightboxVideo || lightboxImg;
+  if (!activeEl) return;
+
+  let natW = 0;
+  let natH = 0;
+  if (lightboxVideo) {
+    natW = lightboxVideo.videoWidth || 0;
+    natH = lightboxVideo.videoHeight || 0;
+  } else {
+    natW = lightboxImg.naturalWidth || 0;
+    natH = lightboxImg.naturalHeight || 0;
+  }
+
+  const parsed = parseSizeString(state.activeViewerMeta && state.activeViewerMeta.size);
+  if ((!natW || !natH) && parsed) {
+    natW = parsed.width;
+    natH = parsed.height;
+  }
+
+  if (natW && natH) {
+    lightboxMediaFrame.style.setProperty('--lightbox-natural-w', `${natW}px`);
+    lightboxMediaFrame.style.setProperty('--lightbox-natural-h', `${natH}px`);
+    activeEl.style.aspectRatio = `${natW} / ${natH}`;
+  }
+
+  const rect = activeEl.getBoundingClientRect();
+  let targetW = Math.round(rect.width);
+
+  if (!targetW && natW && natH) {
+    const mobile = window.innerWidth <= 960;
+    const gutter = mobile ? 16 : Math.max(20, Math.min(48, window.innerWidth * 0.03));
+    const maxW = Math.min(window.innerWidth - gutter * 2, natW);
+    const maxH = Math.min(window.innerHeight - (mobile ? 170 : 250), natH);
+    const scale = Math.min(maxW / natW, maxH / natH, 1);
+    targetW = Math.round(natW * scale);
+  }
+
+  if (targetW > 0 && lightboxCaption) {
+    lightboxCaption.style.setProperty('--lightbox-caption-w', `${targetW}px`);
+    lightboxCaption.style.width = `${targetW}px`;
+  }
+
+  if (lightboxPromptBlock && !lightboxPromptBlock.hidden) {
+    syncPromptOverflow();
+  }
+}
+
+function showViewerMedia(src, videoUrl, altText, sizeHint = '') {
+  const parsed = parseSizeString(sizeHint);
+  if (parsed) {
+    lightboxMediaFrame.style.setProperty('--lightbox-natural-w', `${parsed.width}px`);
+    lightboxMediaFrame.style.setProperty('--lightbox-natural-h', `${parsed.height}px`);
+  }
+
   if (videoUrl) {
     lightboxImg.hidden = true;
     if (!lightboxVideo) {
@@ -986,7 +1105,15 @@ function showViewerMedia(src, videoUrl, altText) {
       lightboxVideo.id = 'lightbox-video';
       lightboxVideo.controls = true;
       lightboxVideo.playsInline = true;
+      lightboxVideo.addEventListener('loadedmetadata', () => {
+        syncLightboxCaptionWidth();
+      });
       lightboxMediaFrame.insertBefore(lightboxVideo, lightboxImg);
+    }
+    if (parsed) {
+      lightboxVideo.style.aspectRatio = `${parsed.width} / ${parsed.height}`;
+    } else {
+      lightboxVideo.style.aspectRatio = '';
     }
     lightboxVideo.muted = false;
     lightboxVideo.src = videoUrl;
@@ -995,8 +1122,61 @@ function showViewerMedia(src, videoUrl, altText) {
   } else {
     unmountLightboxVideo();
     lightboxImg.hidden = false;
+    if (parsed) {
+      lightboxImg.style.aspectRatio = `${parsed.width} / ${parsed.height}`;
+    } else {
+      lightboxImg.style.aspectRatio = '';
+    }
     lightboxImg.src = src;
     lightboxImg.alt = altText || 'Project frame';
+  }
+
+  syncLightboxCaptionWidth();
+  requestAnimationFrame(syncLightboxCaptionWidth);
+}
+
+function applyViewerMetadata(meta) {
+  if (!meta) return;
+  state.activeViewerMeta = meta;
+
+  showViewerMedia(meta.src, meta.video || null, meta.title, meta.size || '');
+
+  inspectorTitle.textContent = meta.title;
+  inspectorSpecsLine.innerHTML = '';
+  const specs = [meta.model, meta.size, meta.project].filter(Boolean);
+  specs.forEach((val) => {
+    const span = document.createElement('span');
+    span.textContent = val;
+    inspectorSpecsLine.appendChild(span);
+  });
+  if (meta.reach) {
+    const reachSpan = document.createElement('span');
+    reachSpan.className = 'lightbox-spec-reach';
+    reachSpan.textContent = meta.reach;
+    inspectorSpecsLine.appendChild(reachSpan);
+  }
+
+  const hasPrompt = Boolean(meta.prompt && String(meta.prompt).trim());
+  if (hasPrompt) {
+    lightboxPromptBlock.hidden = false;
+    inspectorCopyBtn.hidden = false;
+    inspectorPromptText.textContent = meta.prompt;
+    inspectorCopyBtn.textContent = 'Copy prompt';
+    inspectorCopyBtn.classList.remove('is-copied');
+    syncPromptOverflow();
+  } else {
+    lightboxPromptBlock.hidden = true;
+    inspectorCopyBtn.hidden = true;
+    inspectorPromptText.textContent = '';
+    promptExpandBtn.hidden = true;
+  }
+
+  if (meta.note) {
+    inspectorNoteText.textContent = meta.note;
+    inspectorNoteText.hidden = false;
+  } else {
+    inspectorNoteText.textContent = '';
+    inspectorNoteText.hidden = true;
   }
 }
 
@@ -1034,7 +1214,18 @@ function renderViewerReferences(item) {
       inspectorRefsGrid.querySelectorAll('.inspector-ref-thumb').forEach((el) => el.classList.remove('is-active'));
       btn.classList.add('is-active');
       inspectorRefReset.hidden = false;
-      showViewerMedia(ref.src, null, ref.label || item.title);
+      const refMeta = {
+        src: ref.src,
+        video: null,
+        title: ref.title || ref.label || item.title,
+        model: ref.model !== undefined ? ref.model : item.model,
+        size: ref.size || '',
+        project: ref.project !== undefined ? ref.project : item.project,
+        reach: '',
+        note: ref.note || '',
+        prompt: ref.prompt !== undefined ? ref.prompt : ''
+      };
+      applyViewerMetadata(refMeta);
     });
 
     inspectorRefsGrid.appendChild(btn);
@@ -1044,36 +1235,7 @@ function renderViewerReferences(item) {
 function renderViewerItem(item) {
   if (!item) return;
 
-  showViewerMedia(item.src, item.video, item.title);
-
-  inspectorTitle.textContent = item.title;
-  inspectorSpecsLine.innerHTML = '';
-  const specs = [item.model, item.resolution || '2K', item.size || '2048 \u00d7 1152', item.project || 'Social Cut'].filter(Boolean);
-  specs.forEach((val) => {
-    const span = document.createElement('span');
-    span.textContent = val;
-    inspectorSpecsLine.appendChild(span);
-  });
-  if (item.reach) {
-    const reachSpan = document.createElement('span');
-    reachSpan.className = 'lightbox-spec-reach';
-    reachSpan.textContent = item.reach;
-    inspectorSpecsLine.appendChild(reachSpan);
-  }
-
-  inspectorPromptText.textContent = item.prompt;
-  inspectorCopyBtn.textContent = 'Copy prompt';
-  inspectorCopyBtn.classList.remove('is-copied');
-  syncPromptOverflow();
-
-  if (item.note) {
-    inspectorNoteText.textContent = item.note;
-    inspectorNoteText.hidden = false;
-  } else {
-    inspectorNoteText.textContent = '';
-    inspectorNoteText.hidden = true;
-  }
-
+  applyViewerMetadata(item);
   renderViewerReferences(item);
 
   const canOpenProject = state.viewerOrigin === 'social' && Boolean(item.projectId);
@@ -1102,15 +1264,16 @@ function openViewer(item, origin = 'social') {
   state.viewerItem = item;
   state.viewerOrigin = origin;
   lightbox.scrollTop = 0;
-  renderViewerItem(item);
   body.classList.add('is-lightbox-open');
   lightbox.classList.add('is-open');
   lightbox.setAttribute('aria-hidden', 'false');
+  renderViewerItem(item);
   if (particleReel) particleReel.setPaused(true);
 }
 
 function closeViewer() {
   unmountLightboxVideo();
+  state.activeViewerMeta = null;
   body.classList.remove('is-lightbox-open');
   lightbox.classList.remove('is-open');
   lightbox.setAttribute('aria-hidden', 'true');
@@ -1249,8 +1412,9 @@ function bindEvents() {
   });
 
   inspectorCopyBtn.addEventListener('click', () => {
-    if (state.viewerItem && state.viewerItem.prompt) {
-      copyText(state.viewerItem.prompt, inspectorCopyBtn, 'Copy prompt', 'Prompt copied');
+    const activePrompt = state.activeViewerMeta && state.activeViewerMeta.prompt;
+    if (activePrompt) {
+      copyText(activePrompt, inspectorCopyBtn, 'Copy prompt', 'Prompt copied');
     }
   });
 
@@ -1259,8 +1423,29 @@ function bindEvents() {
     if (!item) return;
     inspectorRefsGrid.querySelectorAll('.inspector-ref-thumb').forEach((el) => el.classList.remove('is-active'));
     inspectorRefReset.hidden = true;
-    showViewerMedia(item.src, item.video, item.title);
+    applyViewerMetadata(item);
   });
+
+  lightboxImg.addEventListener('load', () => {
+    if (lightbox.classList.contains('is-open') && !lightboxVideo) {
+      if (lightboxImg.naturalWidth && lightboxImg.naturalHeight && state.activeViewerMeta && !state.activeViewerMeta.size) {
+        state.activeViewerMeta.size = formatPixelSize(lightboxImg.naturalWidth, lightboxImg.naturalHeight);
+        const spans = inspectorSpecsLine.querySelectorAll('span');
+        if (spans.length === 2) {
+          const sizeSpan = document.createElement('span');
+          sizeSpan.textContent = state.activeViewerMeta.size;
+          inspectorSpecsLine.insertBefore(sizeSpan, spans[1]);
+        }
+      }
+      syncLightboxCaptionWidth();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (lightbox.classList.contains('is-open')) {
+      syncLightboxCaptionWidth();
+    }
+  }, { passive: true });
 
   inspectorOpenProject.addEventListener('click', () => {
     const item = state.viewerItem;
