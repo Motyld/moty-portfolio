@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261227d';
-import { ParticleShowreel } from './particle-showreel.js?v=20261227d';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261227e';
+import { ParticleShowreel } from './particle-showreel.js?v=20261227e';
 
 // ============================================================================
 // DOM References
@@ -71,8 +71,11 @@ const inspectorRefsGrid = document.getElementById('inspector-refs-grid');
 const inspectorRefReset = document.getElementById('inspector-ref-reset');
 const inspectorOpenProject = document.getElementById('inspector-open-project');
 const inspectorExtLinks = document.getElementById('inspector-ext-links');
+const inspectorCopyLink = document.getElementById('inspector-copy-link');
+const inspectorRequestSimilar = document.getElementById('inspector-request-similar');
 
 const copyButtons = Array.from(document.querySelectorAll('.copy-btn'));
+const contactLinks = Array.from(document.querySelectorAll('#contact a[href]'));
 
 // ============================================================================
 // Application State
@@ -96,6 +99,60 @@ const state = {
 };
 
 let particleReel = null;
+
+// ============================================================================
+// Fault-Tolerant Analytics (Microsoft Clarity Custom Events & Tags)
+// ============================================================================
+const CASE_EVENT_SLUGS = {
+  'ash-and-yellow': 'ash_yellow',
+  'higgsfield-prompt-battle': 'prompt_battle',
+  'muse-video-2-acting-study': 'muse'
+};
+
+function getCaseEventSlug(projectId) {
+  if (CASE_EVENT_SLUGS[projectId]) return CASE_EVENT_SLUGS[projectId];
+  return String(projectId || 'unknown')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function detectPostPlatform(label, url) {
+  const src = `${label || ''} ${url || ''}`.toLowerCase();
+  if (src.includes('instagram')) return 'instagram';
+  if (src.includes('youtube') || src.includes('youtu.be')) return 'youtube';
+  if (src.includes('tiktok')) return 'tiktok';
+  if (src.includes('x.com') || src.includes('twitter')) return 'x';
+  if (src.includes('higgsfield')) return 'higgsfield';
+  return String(label || 'external')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '') || 'external';
+}
+
+function detectContactChannel(href) {
+  const val = String(href || '').toLowerCase();
+  if (val.startsWith('mailto:')) return 'email';
+  if (val.includes('x.com') || val.includes('twitter.com')) return 'x';
+  if (val.includes('instagram.com')) return 'instagram';
+  if (val.includes('youtube.com') || val.includes('youtu.be')) return 'youtube';
+  if (val.includes('t.me') || val.includes('telegram')) return 'telegram';
+  return 'other';
+}
+
+function trackEvent(eventName, tags) {
+  try {
+    if (typeof window.clarity !== 'function') return;
+    if (tags && typeof tags === 'object') {
+      Object.entries(tags).forEach(([key, val]) => {
+        if (val !== undefined && val !== null && val !== '') {
+          window.clarity('set', String(key), String(val));
+        }
+      });
+    }
+    window.clarity('event', String(eventName));
+  } catch (_) {}
+}
 
 // ============================================================================
 // Smooth Inertial Desktop Wheel Scroll (Never blocks touch, anchors or overflow)
@@ -284,6 +341,7 @@ function renderReelIndicators() {
     dot.setAttribute('aria-selected', idx === state.reelIndex ? 'true' : 'false');
     dot.setAttribute('aria-label', `Show frame ${idx + 1}: ${entry.caption}`);
     dot.addEventListener('click', () => {
+      trackEvent('hero_slide_click', { hero_slide_title: entry.caption });
       showReelFrame(idx);
       restartReelTimer();
     });
@@ -423,7 +481,10 @@ function initHeroReel() {
 
   const openCurrentReelProject = () => {
     const entry = HERO_REEL[state.reelIndex];
-    if (entry) openCase(entry.projectId);
+    if (entry) {
+      trackEvent('hero_slide_click', { hero_slide_title: entry.caption });
+      openCase(entry.projectId);
+    }
   };
 
   heroReelViewport.addEventListener('click', openCurrentReelProject);
@@ -647,7 +708,13 @@ function renderSocialGrid() {
       extLink.setAttribute('aria-label', `Watch ${work.title} on ${primaryLink.label}`);
       extLink.title = `Watch on ${primaryLink.label}`;
       extLink.textContent = '\u2197';
-      extLink.addEventListener('click', (e) => e.stopPropagation());
+      extLink.addEventListener('click', (e) => {
+        e.stopPropagation();
+        trackEvent('external_post_click', {
+          post_platform: detectPostPlatform(primaryLink.label, primaryLink.url),
+          post_project: work.title || viewerItem.project || ''
+        });
+      });
       titleRow.appendChild(extLink);
     }
 
@@ -930,6 +997,9 @@ function openCase(projectId, opts = {}) {
   caseOverlay.setAttribute('aria-hidden', 'false');
   updateActiveNav();
   if (particleReel) particleReel.setPaused(true);
+
+  trackEvent('case_open', { case_id: project.id, case_title: project.title });
+  trackEvent(`case_open_${getCaseEventSlug(project.id)}`);
 
   const targetHash = `#work/${project.id}`;
   if (replaceHistory) {
@@ -1214,6 +1284,10 @@ function renderViewerReferences(item) {
       inspectorRefsGrid.querySelectorAll('.inspector-ref-thumb').forEach((el) => el.classList.remove('is-active'));
       btn.classList.add('is-active');
       inspectorRefReset.hidden = false;
+      trackEvent('inspector_reference_click', {
+        ref_label: ref.label || ref.title || '',
+        inspector_project: item.project || ''
+      });
       const refMeta = {
         src: ref.src,
         video: null,
@@ -1251,6 +1325,12 @@ function renderViewerItem(item) {
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.textContent = `${link.label} \u2197`;
+      a.addEventListener('click', () => {
+        trackEvent('external_post_click', {
+          post_platform: detectPostPlatform(link.label, link.url),
+          post_project: item.project || item.title || ''
+        });
+      });
       inspectorExtLinks.appendChild(a);
     });
     inspectorExtLinks.hidden = false;
@@ -1268,6 +1348,11 @@ function openViewer(item, origin = 'social') {
   lightbox.classList.add('is-open');
   lightbox.setAttribute('aria-hidden', 'false');
   renderViewerItem(item);
+  trackEvent('inspector_open', {
+    inspector_source: origin,
+    inspector_project: item.project || item.projectId || '',
+    inspector_media: item.title || (item.video ? 'video' : 'image')
+  });
   if (particleReel) particleReel.setPaused(true);
 }
 
@@ -1370,6 +1455,7 @@ function handleLocationRoute() {
 
 function bindEvents() {
   brandHome.addEventListener('click', () => {
+    trackEvent('nav_click', { nav_target: 'home' });
     clearNavLock();
     setActiveNavLink(null);
     if (state.activeCaseId) {
@@ -1385,6 +1471,7 @@ function bindEvents() {
       const targetId = link.dataset.scrollTo;
       if (!targetId) return;
       e.preventDefault();
+      trackEvent('nav_click', { nav_target: targetId });
       if (state.activeCaseId) {
         closeCase({ syncHistory: true, scrollToId: targetId });
       } else {
@@ -1394,15 +1481,26 @@ function bindEvents() {
   });
 
   showcaseTabs.forEach((tab) => {
-    tab.addEventListener('click', () => setShowcaseMode(tab.dataset.mode));
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.mode === 'social' ? 'social' : 'projects';
+      setShowcaseMode(mode);
+      trackEvent('works_tab_switch', { works_tab: mode });
+    });
   });
 
-  caseBackTop.addEventListener('click', () => closeCase({ syncHistory: true, scrollToId: 'works' }));
-  caseBackBottom.addEventListener('click', () => closeCase({ syncHistory: true, scrollToId: 'works' }));
+  caseBackTop.addEventListener('click', () => {
+    trackEvent('case_back_to_works', { case_id: state.activeCaseId || '', location: 'top' });
+    closeCase({ syncHistory: true, scrollToId: 'works' });
+  });
+  caseBackBottom.addEventListener('click', () => {
+    trackEvent('case_back_to_works', { case_id: state.activeCaseId || '', location: 'bottom' });
+    closeCase({ syncHistory: true, scrollToId: 'works' });
+  });
 
   caseNextBtn.addEventListener('click', () => {
     const nextId = caseNextBtn.dataset.nextId;
     if (nextId) {
+      trackEvent('case_next_project', { from_case_id: state.activeCaseId || '', next_case_id: nextId });
       openCase(nextId, { pushHistory: false, replaceHistory: true });
     }
   });
@@ -1414,13 +1512,35 @@ function bindEvents() {
   inspectorCopyBtn.addEventListener('click', () => {
     const activePrompt = state.activeViewerMeta && state.activeViewerMeta.prompt;
     if (activePrompt) {
+      trackEvent('copy_prompt', {
+        prompt_project: (state.activeViewerMeta && state.activeViewerMeta.project) || (state.viewerItem && state.viewerItem.project) || ''
+      });
       copyText(activePrompt, inspectorCopyBtn, 'Copy prompt', 'Prompt copied');
     }
   });
 
+  if (inspectorCopyLink) {
+    inspectorCopyLink.addEventListener('click', () => {
+      trackEvent('copy_link', {
+        link_project: (state.activeViewerMeta && state.activeViewerMeta.project) || (state.viewerItem && state.viewerItem.project) || ''
+      });
+    });
+  }
+
+  if (inspectorRequestSimilar) {
+    inspectorRequestSimilar.addEventListener('click', () => {
+      trackEvent('request_similar_visual', {
+        request_project: (state.activeViewerMeta && state.activeViewerMeta.project) || (state.viewerItem && state.viewerItem.project) || ''
+      });
+    });
+  }
+
   inspectorRefReset.addEventListener('click', () => {
     const item = state.viewerItem;
     if (!item) return;
+    trackEvent('inspector_main_frame_click', {
+      inspector_project: item.project || ''
+    });
     inspectorRefsGrid.querySelectorAll('.inspector-ref-thumb').forEach((el) => el.classList.remove('is-active'));
     inspectorRefReset.hidden = true;
     applyViewerMetadata(item);
@@ -1456,10 +1576,23 @@ function bindEvents() {
 
   lightboxClose.addEventListener('click', closeViewer);
 
+  contactLinks.forEach((link) => {
+    link.addEventListener('click', () => {
+      trackEvent('contact_click', {
+        contact_channel: detectContactChannel(link.getAttribute('href'))
+      });
+    });
+  });
+
   copyButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const value = btn.dataset.copy;
-      if (value) copyText(value, btn, 'Copy');
+      if (value) {
+        if (value.includes('@')) {
+          trackEvent('contact_click', { contact_channel: 'email' });
+        }
+        copyText(value, btn, 'Copy');
+      }
     });
   });
 
