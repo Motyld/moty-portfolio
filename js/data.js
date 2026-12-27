@@ -74,7 +74,8 @@ export const PROJECTS = [
             model: 'Nano Banana',
             size: '2720×1530',
             project: 'ASH & YELLOW',
-            prompt: ''
+            prompt:
+              'Experimental 16:9 hand-drawn 2D animation frame on textured art paper: a brooding dark medieval knight holding a sword in a dim ruined hall, his entire figure and silhouette made of dense swirling charcoal dust, crumbling dry chalk grains, and fractured pastel particles coalescing into human form. Where he moves, clouds of dark powdery charcoal specks, grainy stipple particles, and broken chalk lines scatter and blow away in the wind behind him. Stark dark graphite and warm ash-grey monochrome tones punctuated by one striking bright yellow streak of dry pastel dust in the dark room. Poetic indie animation aesthetic, raw tactile hand-crafted look, no 3D, no fire, no water, no text.'
           },
           {
             src: 'assets/projects/ash-start-cloak.jpg',
@@ -91,7 +92,8 @@ export const PROJECTS = [
         title: 'Start Frame 1',
         model: 'Nano Banana',
         size: '2720×1530',
-        prompt: '',
+        prompt:
+          'Experimental 16:9 hand-drawn 2D animation frame on textured art paper: a brooding dark medieval knight holding a sword in a dim ruined hall, his entire figure and silhouette made of dense swirling charcoal dust, crumbling dry chalk grains, and fractured pastel particles coalescing into human form. Where he moves, clouds of dark powdery charcoal specks, grainy stipple particles, and broken chalk lines scatter and blow away in the wind behind him. Stark dark graphite and warm ash-grey monochrome tones punctuated by one striking bright yellow streak of dry pastel dust in the dark room. Poetic indie animation aesthetic, raw tactile hand-crafted look, no 3D, no fire, no water, no text.',
         references: []
       },
       {

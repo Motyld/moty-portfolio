@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261226h';
-import { ParticleShowreel } from './particle-showreel.js?v=20261226h';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261227d';
+import { ParticleShowreel } from './particle-showreel.js?v=20261227d';
 
 // ============================================================================
 // DOM References
