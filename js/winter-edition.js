@@ -316,8 +316,13 @@
   }
 
   function updateGarlandPhysics(dt) {
-    const nearTopBand = pointer.active && pointer.y >= 0 && pointer.y <= headerHeight + 120;
-    const localPointerY = pointer.y - headerHeight;
+    const garlandTopInViewport = headerHeight - window.scrollY;
+    const nearTopBand =
+      pointer.active &&
+      garlandTopInViewport + garlandHeight > 0 &&
+      pointer.y >= garlandTopInViewport - 40 &&
+      pointer.y <= garlandTopInViewport + garlandHeight + 80;
+    const localPointerY = pointer.y - garlandTopInViewport;
 
     for (let i = 0; i < bulbs.length; i++) {
       const b = bulbs[i];
@@ -543,7 +548,31 @@
     }
 
     ctx.globalAlpha = 1;
+    clearSnowOverMedia(ctx);
     ctx.restore();
+  }
+
+  function clearSnowOverMedia(ctx) {
+    const selector = caseOpen
+      ? '#case-overlay .case-video-wrap, #case-overlay .case-frame-btn'
+      : '#works-grid .work-media, #social-grid .social-media';
+    const mediaEls = document.querySelectorAll(selector);
+    const pad = 2;
+    for (let i = 0; i < mediaEls.length; i++) {
+      const el = mediaEls[i];
+      if (el.closest('[hidden]')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (r.bottom + pad < 0 || r.top - pad > viewportH || r.right + pad < 0 || r.left - pad > viewportW) {
+        continue;
+      }
+      ctx.clearRect(
+        Math.floor(r.left) - pad,
+        Math.floor(r.top) - pad,
+        Math.ceil(r.width) + pad * 2,
+        Math.ceil(r.height) + pad * 2
+      );
+    }
   }
 
   function clearSnow() {
@@ -561,8 +590,10 @@
     lastFrameTime = now;
     elapsed += dt;
 
-    updateGarlandPhysics(dt);
-    drawGarland(elapsed);
+    if (!caseOpen && window.scrollY <= headerHeight + garlandHeight + 24) {
+      updateGarlandPhysics(dt);
+      drawGarland(elapsed);
+    }
     updateAndDrawSnow(dt, elapsed);
 
     // Decay pointer velocity when mouse stops moving
@@ -599,7 +630,7 @@
       snowCanvas.classList.toggle('is-winter-hidden', hideSnow);
     }
     if (garlandCanvas) {
-      garlandCanvas.classList.toggle('is-winter-hidden', lightboxHidden);
+      garlandCanvas.classList.toggle('is-winter-hidden', lightboxHidden || caseOpen);
     }
 
     if (lightboxHidden || document.hidden || reducedMotion) {

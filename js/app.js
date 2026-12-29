@@ -1,5 +1,5 @@
-import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261227e';
-import { ParticleShowreel } from './particle-showreel.js?v=20261227e';
+import { FILTERS, HERO_REEL, PROJECTS, RECOGNITION, SOCIAL_WORKS } from './data.js?v=20261229a';
+import { ParticleShowreel } from './particle-showreel.js?v=20261229a';
 
 // ============================================================================
 // DOM References
@@ -500,6 +500,264 @@ function initHeroReel() {
 }
 
 // ============================================================================
+// Card Preview Video Playback Controller (Desktop Hover + Touch Autoplay)
+// ============================================================================
+const hoverDesktopMql = window.matchMedia('(hover: hover) and (pointer: fine)');
+const touchNoHoverMql = window.matchMedia('(hover: none), (pointer: coarse)');
+const cardPreviewEntries = new Map();
+
+function isTouchPreviewMode() {
+  return touchNoHoverMql.matches || !hoverDesktopMql.matches;
+}
+
+function isDesktopHoverMode() {
+  return hoverDesktopMql.matches && !touchNoHoverMql.matches;
+}
+
+function isCardPreviewBlocked() {
+  return Boolean(state.activeCaseId) || lightbox.classList.contains('is-open') || document.hidden;
+}
+
+function isCardVisibleInGrid(card) {
+  return Boolean(card && card.isConnected && !card.closest('[hidden]'));
+}
+
+function resetCardVideoToStart(video) {
+  if (!video) return;
+  try {
+    if (video.currentTime !== 0) {
+      video.currentTime = 0;
+    }
+  } catch (_) {}
+}
+
+function pauseCardPreviewEntry(entry, { reset = false } = {}) {
+  if (!entry) return;
+  entry.playToken += 1;
+  entry.video.pause();
+  if (reset) {
+    resetCardVideoToStart(entry.video);
+  }
+}
+
+function playCardPreviewEntry(entry) {
+  if (!entry || isCardPreviewBlocked() || !isCardVisibleInGrid(entry.card)) return;
+  const video = entry.video;
+  video.muted = true;
+  video.playsInline = true;
+  const token = ++entry.playToken;
+
+  let playPromise;
+  try {
+    playPromise = video.play();
+  } catch (_) {
+    return;
+  }
+
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        const stillValid =
+          entry.playToken === token &&
+          !isCardPreviewBlocked() &&
+          isCardVisibleInGrid(entry.card) &&
+          (isTouchPreviewMode() ? entry.isIntersecting : entry.isHovered);
+        if (!stillValid) {
+          video.pause();
+          if (isDesktopHoverMode()) {
+            resetCardVideoToStart(video);
+          }
+        }
+      })
+      .catch(() => {});
+  }
+}
+
+function pauseAllCardPreviewVideos({ resetOnDesktop = false } = {}) {
+  const shouldReset = resetOnDesktop && isDesktopHoverMode();
+  cardPreviewEntries.forEach((entry) => {
+    if (shouldReset) entry.isHovered = false;
+    pauseCardPreviewEntry(entry, { reset: shouldReset });
+  });
+}
+
+const cardPreviewObserver =
+  typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver(
+        (ioEntries) => {
+          ioEntries.forEach((ioEntry) => {
+            const entry = cardPreviewEntries.get(ioEntry.target);
+            if (!entry) return;
+            entry.isIntersecting = Boolean(ioEntry.isIntersecting && ioEntry.intersectionRatio >= 0.35);
+            if (!isTouchPreviewMode()) return;
+            if (entry.isIntersecting && !isCardPreviewBlocked() && isCardVisibleInGrid(entry.card)) {
+              playCardPreviewEntry(entry);
+            } else {
+              pauseCardPreviewEntry(entry, { reset: false });
+            }
+          });
+        },
+        { threshold: [0, 0.35, 0.6] }
+      )
+    : null;
+
+function unregisterContainerCardPreviews(container) {
+  if (!container) return;
+  cardPreviewEntries.forEach((entry, card) => {
+    if (container.contains(card) || !card.isConnected) {
+      pauseCardPreviewEntry(entry, { reset: false });
+      if (cardPreviewObserver) cardPreviewObserver.unobserve(card);
+      cardPreviewEntries.delete(card);
+    }
+  });
+}
+
+function getProjectPreviewVideo(project) {
+  if (!project) return null;
+  if (project.video) return project.video;
+
+  if (Array.isArray(project.chapters)) {
+    const chapterVideos = [];
+    project.chapters.forEach((chapter) => {
+      (chapter.items || []).forEach((item) => {
+        if (item && item.video) chapterVideos.push(item.video);
+      });
+      (chapter.pairItems || []).forEach((item) => {
+        if (item && item.video) chapterVideos.push(item.video);
+      });
+    });
+    const preferredChapterVideo = chapterVideos.find((src) => !/previz/i.test(src));
+    if (preferredChapterVideo) return preferredChapterVideo;
+    if (chapterVideos.length) return chapterVideos[0];
+  }
+
+  if (Array.isArray(project.frameNotes)) {
+    const noteVideos = project.frameNotes.map((n) => n && n.video).filter(Boolean);
+    const preferredNoteVideo = noteVideos.find((src) => !/previz/i.test(src));
+    if (preferredNoteVideo) return preferredNoteVideo;
+    if (noteVideos.length) return noteVideos[0];
+  }
+
+  return null;
+}
+
+const CARD_PREVIEW_CROP_RULES = [
+  { match: 'moto-35mm-battle.mp4', scale: 1.095, origin: '22% 44%', objectPosition: 'center top' },
+  { match: 'ash-film.mp4', scale: 1.03, origin: '50% 50%' },
+  { match: 'muse-p3-fire.mp4', scale: 1.02, origin: '50% 50%' }
+];
+
+function getCardPreviewCrop(videoSrc) {
+  const src = String(videoSrc || '');
+  const matched = CARD_PREVIEW_CROP_RULES.find((rule) => src.includes(rule.match));
+  return matched || { scale: 1.01, origin: '50% 50%' };
+}
+
+function createCardPreviewVideo({ videoSrc, posterSrc, className }) {
+  const video = document.createElement('video');
+  video.className = className;
+  video.src = videoSrc;
+  if (posterSrc) video.poster = posterSrc;
+  video.muted = true;
+  video.defaultMuted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.controls = false;
+  video.preload = 'metadata';
+  video.disablePictureInPicture = true;
+  video.tabIndex = -1;
+  video.setAttribute('muted', '');
+  video.setAttribute('playsinline', '');
+  video.setAttribute('loop', '');
+  video.setAttribute('preload', 'metadata');
+  video.setAttribute('aria-hidden', 'true');
+
+  const crop = getCardPreviewCrop(videoSrc);
+  video.dataset.cropScale = String(crop.scale);
+  video.style.setProperty('--media-crop-scale', String(crop.scale));
+  video.style.setProperty('--media-crop-origin', crop.origin);
+  if (crop.objectPosition) {
+    video.style.objectPosition = crop.objectPosition;
+  }
+
+  if (className === 'work-preview-video') {
+    video.addEventListener('loadedmetadata', () => {
+      if (video.videoWidth && video.videoHeight && video.videoWidth / video.videoHeight < 1.3) {
+        video.style.objectPosition = 'center top';
+      }
+    });
+  }
+  return video;
+}
+
+function registerCardPreviewVideo(card, video) {
+  const entry = {
+    card,
+    video,
+    isHovered: false,
+    isIntersecting: false,
+    playToken: 0
+  };
+  cardPreviewEntries.set(card, entry);
+
+  const onHoverStart = (e) => {
+    if (e && e.pointerType === 'touch') return;
+    if (!isDesktopHoverMode()) return;
+    if (entry.isHovered && !video.paused) return;
+    entry.isHovered = true;
+    playCardPreviewEntry(entry);
+  };
+
+  const onHoverEnd = (e) => {
+    if (e && e.pointerType === 'touch') return;
+    if (!isDesktopHoverMode()) return;
+    entry.isHovered = false;
+    pauseCardPreviewEntry(entry, { reset: true });
+  };
+
+  card.addEventListener('pointerenter', onHoverStart);
+  card.addEventListener('mouseenter', onHoverStart);
+  card.addEventListener('pointerleave', onHoverEnd);
+  card.addEventListener('mouseleave', onHoverEnd);
+
+  if (cardPreviewObserver) {
+    cardPreviewObserver.observe(card);
+  }
+}
+
+function refreshCardPreviewPlayback() {
+  if (isCardPreviewBlocked()) {
+    pauseAllCardPreviewVideos({ resetOnDesktop: false });
+    return;
+  }
+
+  if (isTouchPreviewMode()) {
+    cardPreviewEntries.forEach((entry) => {
+      entry.isHovered = false;
+      if (!isCardVisibleInGrid(entry.card)) {
+        entry.isIntersecting = false;
+        pauseCardPreviewEntry(entry, { reset: false });
+        return;
+      }
+      if (cardPreviewObserver) {
+        cardPreviewObserver.unobserve(entry.card);
+        cardPreviewObserver.observe(entry.card);
+      } else {
+        playCardPreviewEntry(entry);
+      }
+    });
+    return;
+  }
+
+  cardPreviewEntries.forEach((entry) => {
+    if (!isCardVisibleInGrid(entry.card) || !entry.isHovered) {
+      entry.isHovered = false;
+      pauseCardPreviewEntry(entry, { reset: true });
+    }
+  });
+}
+
+// ============================================================================
 // Selected Works: Projects Grid, Social Works & Clients/Recognition
 // ============================================================================
 function getFilteredProjects(filterId) {
@@ -520,6 +778,7 @@ function setShowcaseMode(mode) {
   worksToolbar.hidden = !isProjects;
   worksGrid.hidden = !isProjects;
   socialGrid.hidden = isProjects;
+  refreshCardPreviewPlayback();
 }
 
 function renderFilters() {
@@ -543,11 +802,13 @@ function renderFilters() {
 
 function renderWorksGrid() {
   const list = getFilteredProjects(state.activeFilter);
+  unregisterContainerCardPreviews(worksGrid);
   worksGrid.innerHTML = '';
   countProjectsEl.textContent = String(PROJECTS.length);
 
   list.forEach((project, idx) => {
     const coverSrc = getProjectFrameUrl(project.id, 0);
+    const previewVideoSrc = getProjectPreviewVideo(project);
 
     const card = document.createElement('article');
     card.className = 'work-card';
@@ -556,21 +817,44 @@ function renderWorksGrid() {
     card.setAttribute('aria-label', `Open project ${project.title}`);
     card.style.animationDelay = `${idx * 45}ms`;
 
-    card.innerHTML = `
-      <div class="work-media">
-        <img src="${coverSrc}" alt="${project.title}" loading="${idx < 2 ? 'eager' : 'lazy'}">
+    const media = document.createElement('div');
+    media.className = 'work-media';
+
+    let previewVideo = null;
+    if (previewVideoSrc) {
+      previewVideo = createCardPreviewVideo({
+        videoSrc: previewVideoSrc,
+        posterSrc: coverSrc,
+        className: 'work-preview-video'
+      });
+      media.appendChild(previewVideo);
+    } else {
+      const img = document.createElement('img');
+      img.src = coverSrc;
+      img.alt = project.title;
+      img.loading = idx < 2 ? 'eager' : 'lazy';
+      media.appendChild(img);
+    }
+
+    const info = document.createElement('div');
+    info.className = 'work-info';
+    info.innerHTML = `
+      <div class="work-info-left">
+        <h3 class="work-title">${project.title}</h3>
+        <p class="work-subtitle">${project.subtitle}</p>
       </div>
-      <div class="work-info">
-        <div class="work-info-left">
-          <h3 class="work-title">${project.title}</h3>
-          <p class="work-subtitle">${project.subtitle}</p>
-        </div>
-        <div class="work-meta-right">
-          ${project.duration ? `<span class="work-duration">${project.duration}</span>` : ''}
-          <span class="work-year">${project.year}</span>
-        </div>
+      <div class="work-meta-right">
+        ${project.duration ? `<span class="work-duration">${project.duration}</span>` : ''}
+        <span class="work-year">${project.year}</span>
       </div>
     `;
+
+    card.appendChild(media);
+    card.appendChild(info);
+
+    if (previewVideo) {
+      registerCardPreviewVideo(card, previewVideo);
+    }
 
     card.addEventListener('click', () => openCase(project.id));
     card.addEventListener('keydown', (e) => {
@@ -662,6 +946,7 @@ function createHoverTeaserEl(src, model, prompt) {
 }
 
 function renderSocialGrid() {
+  unregisterContainerCardPreviews(socialGrid);
   socialGrid.innerHTML = '';
   countSocialEl.textContent = String(SOCIAL_WORKS.length);
   const viewerItems = buildSocialViewerItems();
@@ -669,6 +954,7 @@ function renderSocialGrid() {
   SOCIAL_WORKS.forEach((work, idx) => {
     const viewerItem = viewerItems[idx];
     const src = viewerItem.src;
+    const previewVideoSrc = work.video || viewerItem.video || null;
     const card = document.createElement('article');
     card.className = 'social-card';
     card.tabIndex = 0;
@@ -679,13 +965,23 @@ function renderSocialGrid() {
     const media = document.createElement('div');
     media.className = 'social-media';
 
-    const mainImg = document.createElement('img');
-    mainImg.className = 'frame-main-img';
-    mainImg.src = src;
-    mainImg.alt = work.title;
-    mainImg.loading = 'lazy';
-    media.appendChild(mainImg);
-    media.appendChild(createHoverTeaserEl(src, work.model, work.prompt));
+    let previewVideo = null;
+    if (previewVideoSrc) {
+      previewVideo = createCardPreviewVideo({
+        videoSrc: previewVideoSrc,
+        posterSrc: src,
+        className: 'social-preview-video'
+      });
+      media.appendChild(previewVideo);
+    } else {
+      const mainImg = document.createElement('img');
+      mainImg.className = 'frame-main-img';
+      mainImg.src = src;
+      mainImg.alt = work.title;
+      mainImg.loading = 'lazy';
+      media.appendChild(mainImg);
+      media.appendChild(createHoverTeaserEl(src, work.model, work.prompt));
+    }
 
     const info = document.createElement('div');
     info.className = 'social-info';
@@ -731,6 +1027,10 @@ function renderSocialGrid() {
     info.appendChild(metrics);
     card.appendChild(media);
     card.appendChild(info);
+
+    if (previewVideo) {
+      registerCardPreviewVideo(card, previewVideo);
+    }
 
     const openThisWork = () => openViewer(viewerItem, 'social');
     card.addEventListener('click', openThisWork);
@@ -989,6 +1289,7 @@ function openCase(projectId, opts = {}) {
 
   smoothScroll.stop();
   state.activeCaseId = project.id;
+  pauseAllCardPreviewVideos({ resetOnDesktop: true });
   populateCase(project);
   caseOverlay.scrollTop = 0;
 
@@ -1050,6 +1351,7 @@ function closeCase(opts = {}) {
   caseOverlay.setAttribute('aria-hidden', 'true');
   updateActiveNav();
   if (particleReel) particleReel.setPaused(false);
+  refreshCardPreviewPlayback();
 
   if (syncHistory) {
     if (scrollToId) {
@@ -1347,6 +1649,7 @@ function openViewer(item, origin = 'social') {
   body.classList.add('is-lightbox-open');
   lightbox.classList.add('is-open');
   lightbox.setAttribute('aria-hidden', 'false');
+  pauseAllCardPreviewVideos({ resetOnDesktop: true });
   renderViewerItem(item);
   trackEvent('inspector_open', {
     inspector_source: origin,
@@ -1363,6 +1666,7 @@ function closeViewer() {
   lightbox.classList.remove('is-open');
   lightbox.setAttribute('aria-hidden', 'true');
   if (particleReel && !state.activeCaseId) particleReel.setPaused(false);
+  refreshCardPreviewPlayback();
 }
 
 // ============================================================================
@@ -1598,6 +1902,11 @@ function bindEvents() {
 
   window.addEventListener('popstate', handleLocationRoute);
   window.addEventListener('hashchange', handleLocationRoute);
+  document.addEventListener('visibilitychange', refreshCardPreviewPlayback);
+  if (typeof hoverDesktopMql.addEventListener === 'function') {
+    hoverDesktopMql.addEventListener('change', refreshCardPreviewPlayback);
+    touchNoHoverMql.addEventListener('change', refreshCardPreviewPlayback);
+  }
   window.addEventListener('scroll', updateActiveNav, { passive: true });
   window.addEventListener('wheel', clearNavLock, { passive: true });
   window.addEventListener('touchstart', clearNavLock, { passive: true });
